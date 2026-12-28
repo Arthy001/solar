@@ -31,30 +31,30 @@ export function DashboardCharts({ data }: { data: OverviewData }) {
   }));
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="rounded-lg border border-slate-200 bg-white p-4">
-        <div className="mb-3 border-b border-slate-100 pb-2">
-          <h2 className="text-sm font-semibold text-slate-900">
-            เปรียบเทียบรูปแบบการเงิน (Funding Type)
-          </h2>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="rounded-2xl border border-[#E9E7E0] bg-white p-5">
+        <div className="mb-4 border-b border-[#F2EFE8] pb-3">
+          <h3 className="text-sm font-bold text-[#14171A]">
+            สัดส่วนรูปแบบการจ่ายเงิน (Funding Type)
+          </h3>
           <p className="text-xs text-slate-500">
-            สัดส่วนเคสไม่ต้องสำรองจ่าย vs กู้ธนาคาร vs สำรองจ่ายเอง
+            เปรียบเทียบเคสไม่ต้องสำรองจ่าย vs กู้ธนาคาร vs สำรองจ่ายเอง
           </p>
         </div>
 
         {fundingChart.length === 0 ? (
           <div className="flex h-48 items-center justify-center text-xs text-slate-400">
-            ยังไม่มีข้อมูลสำรวจ — เป็นคนแรกที่แชร์ข้อมูลโครงการของคุณ
+            ยังไม่มีข้อมูลสำรวจ
           </div>
         ) : (
-          <div className="h-52 w-full">
+          <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={fundingChart}
                 layout="vertical"
                 margin={{ top: 4, right: 16, left: 16, bottom: 4 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#F3F1EA" />
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
                 <YAxis
                   type="category"
@@ -63,20 +63,25 @@ export function DashboardCharts({ data }: { data: OverviewData }) {
                   tick={{ fontSize: 11 }}
                 />
                 <Tooltip />
-                <Bar dataKey="count" name="จำนวนเคส" fill="#d97706" radius={[0, 4, 4, 0]} />
+                <Bar
+                  dataKey="count"
+                  name="จำนวนเคส"
+                  fill="#0D8A72"
+                  radius={[0, 6, 6, 0]}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
         )}
       </div>
 
-      <div className="rounded-lg border border-slate-200 bg-white p-4">
-        <div className="mb-3 border-b border-slate-100 pb-2">
-          <h2 className="text-sm font-semibold text-slate-900">
-            สถานะโครงการปัจจุบัน (Project Stage)
-          </h2>
+      <div className="rounded-2xl border border-[#E9E7E0] bg-white p-5">
+        <div className="mb-4 border-b border-[#F2EFE8] pb-3">
+          <h3 className="text-sm font-bold text-[#14171A]">
+            ความคืบหน้าโครงการ (Project Stage)
+          </h3>
           <p className="text-xs text-slate-500">
-            ติดตามความคืบหน้าตั้งแต่ลงทะเบียนจนได้รับเงิน 75,000 บาท
+            จำนวนผู้ใช้งานแยกตามขั้นตอนตั้งแต่ลงทะเบียนจนรับเงินอุดหนุน
           </p>
         </div>
 
@@ -85,13 +90,13 @@ export function DashboardCharts({ data }: { data: OverviewData }) {
             ยังไม่มีข้อมูลสถานะโครงการ
           </div>
         ) : (
-          <div className="h-52 w-full">
+          <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={stageChart}
                 margin={{ top: 4, right: 12, left: 0, bottom: 16 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#F3F1EA" />
                 <XAxis
                   dataKey="name"
                   tick={{ fontSize: 10 }}
@@ -102,7 +107,12 @@ export function DashboardCharts({ data }: { data: OverviewData }) {
                 />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Bar dataKey="count" name="จำนวนเคส" fill="#0f172a" radius={[4, 4, 0, 0]} />
+                <Bar
+                  dataKey="count"
+                  name="จำนวนเคส"
+                  fill="#14171A"
+                  radius={[6, 6, 0, 0]}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>

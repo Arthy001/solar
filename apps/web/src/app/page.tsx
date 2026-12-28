@@ -1,8 +1,14 @@
 import Link from "next/link";
+import { ArrowRight, Star } from "lucide-react";
 import { API_URL } from "@/lib/api";
-import { formatBaht } from "@/lib/constants";
+import { FUNDING_SHORT_LABELS } from "@/lib/constants";
 import { DashboardCharts } from "@/components/DashboardCharts";
+import { HeroSearchDock } from "@/components/HeroSearchDock";
+import { IsometricSolarHouse } from "@/components/IsometricSolarHouse";
+import { PastelFundingCards } from "@/components/PastelFundingCards";
+import { StatsCurveBanner } from "@/components/StatsCurveBanner";
 import { ThailandMap, type ProvinceStat } from "@/components/ThailandMap";
+import { TopVendorShowcase, type TopVendorItem } from "@/components/TopVendorShowcase";
 
 export const dynamic = "force-dynamic";
 
@@ -15,20 +21,6 @@ interface OverviewResponse {
   byUtility: { utility: string; count: number }[];
   byFundingType: { fundingType: string | null; count: number }[];
   byStage: { stage: string; count: number }[];
-}
-
-interface TopVendor {
-  id: string;
-  vendorCode: string;
-  rawCode: string;
-  utility: "MEA" | "PEA";
-  nameTh: string;
-  province: string | null;
-  submissionCount: number;
-  avgQuotedPrice: number | null;
-  avgRating: number | null;
-  hasNoAdvanceCase: boolean;
-  hasVendorAdvanceCase: boolean;
 }
 
 async function fetchDashboardData() {
@@ -52,7 +44,7 @@ async function fetchDashboardData() {
           byStage: [],
         };
 
-    const topData: { items: TopVendor[] } = topRes.ok
+    const topData: { items: TopVendorItem[] } = topRes.ok
       ? await topRes.json()
       : { items: [] };
 
@@ -77,7 +69,7 @@ async function fetchDashboardData() {
         byFundingType: [],
         byStage: [],
       },
-      topVendors: [] as TopVendor[],
+      topVendors: [] as TopVendorItem[],
       provinces: [] as ProvinceStat[],
     };
   }
@@ -86,178 +78,168 @@ async function fetchDashboardData() {
 export default async function HomePage() {
   const { overview, topVendors, provinces } = await fetchDashboardData();
 
+  const totalSubs = Math.max(1, overview.totalSubmissions);
+  const fundingBars = [
+    { key: "NO_LOAN_DIRECT_VENDOR", color: "bg-violet-500" },
+    { key: "NO_LOAN_PROMPTPAY", color: "bg-amber-500" },
+    { key: "BANK_LOAN", color: "bg-rose-500" },
+    { key: "VENDOR_ADVANCE", color: "bg-[#0D8A72]" },
+  ].map((bar) => {
+    const found = overview.byFundingType.find((f) => f.fundingType === bar.key);
+    const count = found?.count ?? 0;
+    return {
+      ...bar,
+      label: FUNDING_SHORT_LABELS[bar.key],
+      count,
+      pct: Math.round((count / totalSubs) * 100),
+    };
+  });
+
   return (
-    <div className="space-y-6">
-      <section className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-amber-700">
-            MEA / PEA ปี 2569–2570
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-            ติดตามสถานะและราคาจริง โซลาร์ภาคประชาชน
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            รวบรวมข้อมูลแพ็กเกจ ราคาใบเสนอราคา เงื่อนไขไม่ต้องสำรองจ่าย และรีวิวผู้รับเหมาจากประชาชนจริง
-          </p>
+    <div className="mx-auto max-w-6xl space-y-16 px-4 pt-8 pb-6 sm:px-6 lg:px-8">
+      {/* 1. Hero Section (Image 1 Layout) */}
+      <section className="pt-2">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+          {/* Left: Headline + Big Dual Metrics + Star Rating */}
+          <div className="lg:col-span-5">
+            <p className="text-[11px] font-semibold tracking-widest text-slate-500 uppercase">
+              โครงการโซลาร์ภาคประชาชน • MEA / PEA 2569–2570
+            </p>
+            <h1 className="mt-3 text-4xl font-bold leading-[1.12] tracking-tight text-[#14171A] sm:text-5xl">
+              ราคาจริง ชัดเจน{" "}
+              <span className="mint-highlight">เลือกช่างมั่นใจ</span>
+            </h1>
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-600">
+              รวบรวมข้อมูลแพ็กเกจ ราคาใบเสนอราคา เงื่อนไขไม่ต้องสำรองจ่าย 75,000 บาท
+              และรีวิวผู้รับเหมาที่ขึ้นทะเบียนกับการไฟฟ้าจริง
+            </p>
+
+            <div className="mt-7 grid grid-cols-2 gap-6 border-t border-[#E9E7E0] pt-5">
+              <div>
+                <p className="text-3xl font-bold tabular-nums text-[#14171A]">
+                  {overview.totalVendors.toLocaleString("th-TH")}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  ผู้รับเหมา กฟน. / กฟภ.
+                </p>
+              </div>
+              <div>
+                <p className="text-3xl font-bold tabular-nums text-[#14171A]">
+                  ฿75,000
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  อุดหนุนสูงสุด / ครัวเรือน
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center gap-2 text-xs text-slate-600">
+              <div className="flex items-center gap-0.5 text-[#14171A]">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <Star key={i} className="h-3.5 w-3.5 fill-current" />
+                ))}
+              </div>
+              <span className="font-semibold text-[#14171A]">
+                {overview.totalSubmissions} เคสจริง
+              </span>
+              <span className="text-slate-500">
+                อนุมัติแล้ว {overview.approvedCount} • รับเงินแล้ว{" "}
+                {overview.subsidyReceivedCount}
+              </span>
+            </div>
+          </div>
+
+          {/* Center: Isometric 3D Solar House SVG */}
+          <div className="flex justify-center lg:col-span-4">
+            <IsometricSolarHouse />
+          </div>
+
+          {/* Right: Thin Progress Breakdown Card (matching Image 1 right column) */}
+          <div className="lg:col-span-3">
+            <div className="rounded-2xl border border-[#E9E7E0] bg-white p-5">
+              <p className="text-sm font-bold text-[#14171A]">
+                สัดส่วนเงื่อนไขการเงิน
+              </p>
+              <div className="mt-4 space-y-3.5">
+                {fundingBars.map((b) => (
+                  <div key={b.key}>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-slate-700">{b.label}</span>
+                      <span className="tabular-nums text-[11px] text-slate-400">
+                        {b.count} จาก {overview.totalSubmissions}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className={`h-full rounded-full ${b.color}`}
+                        style={{ width: `${Math.max(4, b.pct)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-5 flex items-center justify-between border-t border-[#F2EFE8] pt-3 text-xs">
+                <span className="text-slate-500">ฟรี ไม่มีค่าใช้จ่าย</span>
+                <Link
+                  href="/submit"
+                  className="inline-flex items-center gap-1 font-semibold text-[#0D8A72] hover:underline"
+                >
+                  แชร์ข้อมูล
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Link
-            href="/vendors"
-            className="rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            ค้นหาผู้รับเหมา
-          </Link>
+        {/* Bottom of Hero: Search Dock */}
+        <HeroSearchDock />
+      </section>
+
+      {/* 2. Dark Interactive Thailand 77-Province Map Block (Image 2 style) */}
+      <ThailandMap stats={provinces} />
+
+      {/* 3. Pastel 4-Card Guarantee / Funding Conditions (Image 6 style) */}
+      <PastelFundingCards byFundingType={overview.byFundingType} />
+
+      {/* 4. Top Vendor Split Showcase (Images 3 & 10 style) */}
+      <TopVendorShowcase vendors={topVendors} />
+
+      {/* 5. Stats Growth Curve Banner (Image 8 style) + Detailed Charts */}
+      <section className="space-y-4">
+        <StatsCurveBanner
+          totalVendors={overview.totalVendors}
+          totalSubmissions={overview.totalSubmissions}
+          avgQuotedPrice={overview.avgQuotedPrice}
+        />
+        <DashboardCharts data={overview} />
+      </section>
+
+      {/* 6. Bottom CTA Banner (Image 9 style) */}
+      <section className="py-6 text-center">
+        <h2 className="text-3xl font-bold tracking-tight text-[#14171A] sm:text-4xl">
+          ช่วยกันแชร์ราคาจริงให้คนไทยด้วยกัน
+        </h2>
+        <p className="mx-auto mt-3 max-w-md text-xs leading-relaxed text-slate-500 sm:text-sm">
+          ไม่ต้องแนบสลิปหรือเอกสารส่วนตัว ใช้เวลาไม่ถึง 1 นาที
+          เพื่อช่วยให้เพื่อนบ้านตัดสินใจเลือกผู้รับเหมาได้คุ้มค่าที่สุด
+        </p>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/submit"
-            className="rounded-md bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-700"
+            className="inline-flex items-center gap-2 rounded-full bg-[#0D8A72] px-6 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0A735F]"
           >
-            + แชร์ข้อมูลของฉัน
+            แชร์ข้อมูลของฉัน
+            <ArrowRight className="h-3.5 w-3.5" />
           </Link>
-        </div>
-      </section>
-
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <p className="text-xs text-slate-500">ผู้รับเหมาขึ้นทะเบียน</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
-            {overview.totalVendors.toLocaleString("th-TH")}
-          </p>
-          <p className="mt-1 text-[11px] text-slate-500">กฟน. 865 / กฟภ. 848</p>
-        </div>
-
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <p className="text-xs text-slate-500">จำนวนข้อมูลสำรวจ</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
-            {overview.totalSubmissions.toLocaleString("th-TH")}
-          </p>
-          <p className="mt-1 text-[11px] text-slate-500">
-            อนุมัติสิทธิ์แล้ว {overview.approvedCount} ราย
-          </p>
-        </div>
-
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <p className="text-xs text-slate-500">ได้รับเงินสนับสนุน 75,000 แล้ว</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-700">
-            {overview.subsidyReceivedCount.toLocaleString("th-TH")}
-          </p>
-          <p className="mt-1 text-[11px] text-slate-500">เคสที่ปิดโครงการสำเร็จ</p>
-        </div>
-
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <p className="text-xs text-slate-500">ราคาติดตั้งเฉลี่ย (Outlier-filtered)</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
-            {formatBaht(overview.avgQuotedPrice)}
-          </p>
-          <p className="mt-1 text-[11px] text-slate-500">ช่วง 20,000–1,000,000 บ.</p>
-        </div>
-      </section>
-
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-5">
-          <ThailandMap stats={provinces} />
-        </div>
-        <div className="lg:col-span-7">
-          <DashboardCharts data={overview} />
-        </div>
-      </section>
-
-      <section className="rounded-lg border border-slate-200 bg-white">
-        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900">
-              อันดับผู้รับเหมาที่มีผู้ใช้งานแชร์ข้อมูลสูงสุด
-            </h2>
-            <p className="text-xs text-slate-500">
-              แสดงป้ายกำกับสำหรับเจ้าที่มีเคส &quot;ไม่ต้องสำรองจ่าย&quot; หรือ &quot;ผู้รับเหมาสำรองให้ก่อน&quot;
-            </p>
-          </div>
           <Link
             href="/vendors"
-            className="text-xs font-medium text-amber-700 hover:underline"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#E2DFD5] bg-white px-5 py-2.5 text-xs font-semibold text-[#14171A] hover:bg-slate-50"
           >
-            ดูทั้งหมด →
+            ค้นหาผู้รับเหมา →
           </Link>
         </div>
-
-        {topVendors.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-500">
-            ยังไม่มีผู้รับเหมาที่ถูกเลือกในระบบสำรวจ —{" "}
-            <Link href="/submit" className="font-medium text-amber-700 underline">
-              เริ่มกรอกข้อมูลแรก
-            </Link>{" "}
-            หรือ{" "}
-            <Link href="/vendors" className="font-medium text-slate-900 underline">
-              ดูรายชื่อผู้รับเหมาทั้งหมด 1,713 ราย
-            </Link>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
-                <tr>
-                  <th className="px-4 py-2.5 font-semibold">ผู้รับเหมา</th>
-                  <th className="px-4 py-2.5 font-semibold">การไฟฟ้า</th>
-                  <th className="px-4 py-2.5 font-semibold">จำนวนเคส</th>
-                  <th className="px-4 py-2.5 font-semibold">ราคาเฉลี่ย</th>
-                  <th className="px-4 py-2.5 font-semibold">คะแนน</th>
-                  <th className="px-4 py-2.5 font-semibold">เงื่อนไขเด่น</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {topVendors.map((v) => (
-                  <tr key={v.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-2.5">
-                      <Link
-                        href={`/vendors/${v.vendorCode}`}
-                        className="font-medium text-slate-900 hover:text-amber-700"
-                      >
-                        {v.nameTh}
-                      </Link>
-                      <span className="ml-2 text-[11px] tabular-nums text-slate-400">
-                        #{v.rawCode}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                          v.utility === "MEA"
-                            ? "bg-orange-50 text-orange-700"
-                            : "bg-violet-50 text-violet-700"
-                        }`}
-                      >
-                        {v.utility}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5 tabular-nums font-medium">
-                      {v.submissionCount}
-                    </td>
-                    <td className="px-4 py-2.5 tabular-nums">
-                      {formatBaht(v.avgQuotedPrice)}
-                    </td>
-                    <td className="px-4 py-2.5 tabular-nums">
-                      {v.avgRating ? `${v.avgRating} / 5` : "—"}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <div className="flex flex-wrap gap-1">
-                        {v.hasNoAdvanceCase && (
-                          <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
-                            ไม่ต้องสำรองจ่าย
-                          </span>
-                        )}
-                        {v.hasVendorAdvanceCase && (
-                          <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-700">
-                            ผู้รับเหมาสำรองให้ก่อน
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
       </section>
     </div>
   );

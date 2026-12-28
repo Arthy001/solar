@@ -86,46 +86,52 @@ export default function MySubmissionsPage() {
   }
 
   if (isPending || loading) {
-    return <div className="p-6 text-xs text-slate-500">กำลังโหลดรายการของคุณ...</div>;
+    return (
+      <div className="mx-auto max-w-6xl p-8 text-xs text-slate-500">
+        กำลังโหลดรายการของคุณ...
+      </div>
+    );
   }
 
   if (!session?.user) {
     return (
-      <div className="mx-auto max-w-lg rounded-lg border border-slate-200 bg-white p-6 text-center">
-        <h1 className="text-base font-bold text-slate-900">
-          เข้าสู่ระบบเพื่อดูรายการของคุณ
-        </h1>
-        <Link
-          href="/login"
-          className="mt-4 inline-block rounded-md bg-slate-900 px-4 py-2 text-xs font-semibold text-white"
-        >
-          เข้าสู่ระบบ
-        </Link>
+      <div className="mx-auto max-w-lg px-4 py-12">
+        <div className="rounded-3xl border border-[#E9E7E0] bg-white p-8 text-center">
+          <h1 className="text-lg font-bold text-[#14171A]">
+            เข้าสู่ระบบเพื่อดูรายการของคุณ
+          </h1>
+          <Link
+            href="/login"
+            className="mt-5 inline-block rounded-full bg-[#0D8A72] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#0A735F]"
+          >
+            เข้าสู่ระบบ
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E9E7E0] pb-5">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">รายการของฉัน</h1>
-          <p className="text-xs text-slate-500">
+          <h1 className="text-2xl font-bold text-[#14171A]">รายการของฉัน</h1>
+          <p className="mt-1 text-xs text-slate-500">
             อัปเดตสถานะความคืบหน้าโครงการของคุณได้ตลอดเวลา
           </p>
         </div>
         <Link
           href="/submit"
-          className="rounded-md bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-700"
+          className="rounded-full bg-[#0D8A72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0A735F]"
         >
           + เพิ่มรายการใหม่
         </Link>
       </div>
 
       {items.length === 0 ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
+        <div className="rounded-2xl border border-[#E9E7E0] bg-white p-10 text-center text-xs text-slate-500">
           คุณยังไม่ได้บันทึกข้อมูลโครงการ —{" "}
-          <Link href="/submit" className="font-semibold text-amber-700 underline">
+          <Link href="/submit" className="font-semibold text-[#0D8A72] underline">
             เริ่มบันทึกข้อมูลแรก
           </Link>
         </div>
@@ -134,13 +140,13 @@ export default function MySubmissionsPage() {
           {items.map((sub) => (
             <div
               key={sub.id}
-              className="rounded-lg border border-slate-200 bg-white p-4 text-xs"
+              className="rounded-2xl border border-[#E9E7E0] bg-white p-5 text-xs"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
                     <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
                         sub.utility === "MEA"
                           ? "bg-orange-50 text-orange-700"
                           : "bg-violet-50 text-violet-700"
@@ -148,7 +154,7 @@ export default function MySubmissionsPage() {
                     >
                       {sub.utility}
                     </span>
-                    <span className="font-semibold text-slate-900">
+                    <span className="font-bold text-[#14171A]">
                       {sub.province}
                     </span>
                     {sub.solarSizeKwp && (
@@ -162,12 +168,12 @@ export default function MySubmissionsPage() {
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-slate-600">
+                  <p className="mt-1.5 text-slate-600">
                     ผู้รับเหมา:{" "}
                     {sub.vendor ? (
                       <Link
                         href={`/vendors/${sub.vendor.vendorCode}`}
-                        className="font-medium text-slate-900 underline"
+                        className="font-semibold text-[#14171A] underline hover:text-[#0D8A72]"
                       >
                         {sub.vendor.nameTh} (#{sub.vendor.rawCode})
                       </Link>
@@ -182,12 +188,12 @@ export default function MySubmissionsPage() {
                   </p>
                 </div>
 
-                <span className="rounded bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-800">
+                <span className="rounded-full bg-[#EAF8F2] px-3 py-1 text-[11px] font-semibold text-[#0D8A72]">
                   {STAGE_LABELS[sub.currentStage] || sub.currentStage}
                 </span>
               </div>
 
-              <div className="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center">
+              <div className="mt-4 flex flex-col gap-2 border-t border-[#F2EFE8] pt-3.5 sm:flex-row sm:items-center">
                 <select
                   value={stageEdits[sub.id] ?? sub.currentStage}
                   onChange={(e) =>
@@ -196,7 +202,7 @@ export default function MySubmissionsPage() {
                       [sub.id]: e.target.value,
                     }))
                   }
-                  className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5"
+                  className="rounded-xl border border-[#E2DFD5] bg-white px-3 py-2"
                 >
                   {STAGE_ORDER.map((st) => (
                     <option key={st} value={st}>
@@ -214,26 +220,26 @@ export default function MySubmissionsPage() {
                     }))
                   }
                   placeholder="บันทึกสั้นๆ เช่น อนุมัติสิทธิ์แล้ว..."
-                  className="flex-1 rounded-md border border-slate-200 px-2.5 py-1.5"
+                  className="flex-1 rounded-xl border border-[#E2DFD5] px-3 py-2"
                 />
                 <button
                   type="button"
                   disabled={savingId === sub.id}
                   onClick={() => handleUpdateStage(sub)}
-                  className="rounded-md bg-slate-900 px-3 py-1.5 font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                  className="rounded-full bg-[#0D8A72] px-4 py-2 font-semibold text-white hover:bg-[#0A735F] disabled:opacity-50"
                 >
                   {savingId === sub.id ? "กำลังบันทึก..." : "อัปเดตสถานะ"}
                 </button>
               </div>
 
               {sub.stageLogs.length > 0 && (
-                <div className="mt-3 space-y-1 border-t border-slate-100 pt-2 text-[11px] text-slate-500">
+                <div className="mt-3 space-y-1 border-t border-[#F2EFE8] pt-2.5 text-[11px] text-slate-500">
                   {sub.stageLogs.map((log) => (
                     <div key={log.id} className="flex items-center gap-2">
                       <span className="tabular-nums text-slate-400">
                         {new Date(log.changedAt).toLocaleDateString("th-TH")}
                       </span>
-                      <span className="font-medium text-slate-700">
+                      <span className="font-semibold text-slate-700">
                         {STAGE_LABELS[log.stage] || log.stage}
                       </span>
                       {log.note && <span>— {log.note}</span>}

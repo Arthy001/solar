@@ -2,12 +2,36 @@
 
 @layer base {
   body {
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #faf9f5;
+    color: #14171a;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.mint-highlight {
+  background-image: linear-gradient(
+    to top,
+    #c6f1e7 0%,
+    #c6f1e7 42%,
+    transparent 42%
+  );
+  padding-inline: 0.14em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.mint-highlight-dark {
+  background-image: linear-gradient(
+    to top,
+    rgba(13, 138, 114, 0.55) 0%,
+    rgba(13, 138, 114, 0.55) 44%,
+    transparent 44%
+  );
+  padding-inline: 0.16em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
