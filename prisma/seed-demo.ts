@@ -9,489 +9,216 @@ import {
 
 const prisma = new PrismaClient();
 
-interface DemoCase {
-  email: string;
-  name: string;
-  utility: UtilityProvider;
-  province: string;
-  solarSizeKwp: number;
-  systemType: SolarSystemType;
-  fundingType: FundingType;
-  connectionType: ConnectionType;
-  quotedPrice: number;
-  extraSiteCost: number;
-  currentStage: ProjectStage;
-  inverterBrand: string;
-  panelBrand: string;
-  ratingDocument: number;
-  ratingInstall: number;
-  ratingAfterSales: number;
-  reviewComment: string;
-}
+const TARGET_TOTAL = 1000;
 
-const DEMO_CASES: DemoCase[] = [
-  {
-    email: "demo01@solar.local",
-    name: "สมชาย ใจดี",
-    utility: "MEA",
-    province: "กรุงเทพมหานคร",
-    solarSizeKwp: 4.5,
-    systemType: "ON_GRID",
-    fundingType: "NO_LOAN_DIRECT_VENDOR",
-    connectionType: "PARALLEL_ONLY",
-    quotedPrice: 129000,
-    extraSiteCost: 0,
-    currentStage: "SUBSIDY_RECEIVED",
-    inverterBrand: "Huawei",
-    panelBrand: "LONGi",
-    ratingDocument: 5,
-    ratingInstall: 5,
-    ratingAfterSales: 5,
-    reviewComment: "ไม่ต้องสำรองจ่าย 75,000 จริง เดินเอกสาร กฟน. ไวมาก ติดตั้งวันเดียวจบ",
-  },
-  {
-    email: "demo02@solar.local",
-    name: "วิภาดา รัตนชัย",
-    utility: "MEA",
-    province: "กรุงเทพมหานคร",
-    solarSizeKwp: 5.5,
-    systemType: "HYBRID_NO_BATTERY",
-    fundingType: "VENDOR_ADVANCE",
-    connectionType: "PARALLEL_AND_SELL",
-    quotedPrice: 168000,
-    extraSiteCost: 4500,
-    currentStage: "COD_COMPLETED",
-    inverterBrand: "Deye",
-    panelBrand: "Jinko",
-    ratingDocument: 4,
-    ratingInstall: 5,
-    ratingAfterSales: 4,
-    reviewComment: "ผู้รับเหมาสำรองให้ก่อน มีค่าเดินท่อร้อยสายเพิ่ม 4,500 บาทตามแจ้งล่วงหน้า",
-  },
-  {
-    email: "demo03@solar.local",
-    name: "ณัฐพงษ์ ศรีสุข",
-    utility: "MEA",
-    province: "กรุงเทพมหานคร",
-    solarSizeKwp: 3.5,
-    systemType: "ON_GRID",
-    fundingType: "NO_LOAN_DIRECT_VENDOR",
-    connectionType: "PARALLEL_ONLY",
-    quotedPrice: 98000,
-    extraSiteCost: 0,
-    currentStage: "INSTALLED",
-    inverterBrand: "Solis",
-    panelBrand: "JA Solar",
-    ratingDocument: 4,
-    ratingInstall: 4,
-    ratingAfterSales: 4,
-    reviewComment: "ราคาสุทธิไม่บวกเพิ่ม งานเก็บสายบนหลังคาเมทัลชีทเรียบร้อยดี",
-  },
-  {
-    email: "demo04@solar.local",
-    name: "กิตติศักดิ์ พงษ์พานิช",
-    utility: "MEA",
-    province: "นนทบุรี",
-    solarSizeKwp: 5.0,
-    systemType: "ON_GRID",
-    fundingType: "NO_LOAN_PROMPTPAY",
-    connectionType: "PARALLEL_AND_SELL",
-    quotedPrice: 142000,
-    extraSiteCost: 2000,
-    currentStage: "GRID_SUBMITTED",
-    inverterBrand: "Huawei",
-    panelBrand: "LONGi",
-    ratingDocument: 5,
-    ratingInstall: 4,
-    ratingAfterSales: 4,
-    reviewComment: "ชุด 5kW สำรองจ่ายก่อน ตอนนี้ยื่นขนานไฟเรียบร้อยแล้ว รอคิวตรวจหน้างาน",
-  },
-  {
-    email: "demo05@solar.local",
-    name: "อรทัย มณีรัตน์",
-    utility: "MEA",
-    province: "สมุทรปราการ",
-    solarSizeKwp: 4.8,
-    systemType: "MICRO_INVERTER",
-    fundingType: "NO_LOAN_DIRECT_VENDOR",
-    connectionType: "PARALLEL_ONLY",
-    quotedPrice: 155000,
-    extraSiteCost: 0,
-    currentStage: "RIGHT_APPROVED",
-    inverterBrand: "Hoymiles",
-    panelBrand: "Trina",
-    ratingDocument: 5,
-    ratingInstall: 5,
-    ratingAfterSales: 5,
-    reviewComment: "อนุมัติสิทธิ์ไว ใช้ Micro Inverter เพราะหลังคามีเงาบังช่วงบ่าย",
-  },
-  {
-    email: "demo06@solar.local",
-    name: "ธนากร วงศ์สุวรรณ",
-    utility: "PEA",
-    province: "เชียงใหม่",
-    solarSizeKwp: 5.0,
-    systemType: "HYBRID_WITH_BATTERY",
-    fundingType: "BANK_LOAN",
-    connectionType: "PARALLEL_ONLY",
-    quotedPrice: 245000,
-    extraSiteCost: 5000,
-    currentStage: "SUBSIDY_RECEIVED",
-    inverterBrand: "Deye",
-    panelBrand: "LONGi",
-    ratingDocument: 5,
-    ratingInstall: 5,
-    ratingAfterSales: 5,
-    reviewComment: "กู้ออมสินร่วมกับชุดแบต 5 kWh รัฐโอนตัดยอด 75,000 เรียบร้อย ค่าไฟลดจาก 4,500 เหลือ 600",
-  },
-  {
-    email: "demo07@solar.local",
-    name: "ปิยะนุช คำแก้ว",
-    utility: "PEA",
-    province: "เชียงใหม่",
-    solarSizeKwp: 4.2,
-    systemType: "ON_GRID",
-    fundingType: "NO_LOAN_DIRECT_VENDOR",
-    connectionType: "PARALLEL_ONLY",
-    quotedPrice: 122000,
-    extraSiteCost: 0,
-    currentStage: "CONTRACT_SIGNED",
-    inverterBrand: "Growatt",
-    panelBrand: "Jinko",
-    ratingDocument: 4,
-    ratingInstall: 4,
-    ratingAfterSales: 4,
-    reviewComment: "เซ็นสัญญาแล้ว รอคิวเข้าติดตั้งสัปดาห์หน้า",
-  },
-  {
-    email: "demo08@solar.local",
-    name: "ชัยวัฒน์ บุญเรือง",
-    utility: "PEA",
-    province: "ชลบุรี",
-    solarSizeKwp: 10.0,
-    systemType: "ON_GRID",
-    fundingType: "NO_LOAN_PROMPTPAY",
-    connectionType: "PARALLEL_AND_SELL",
-    quotedPrice: 258000,
-    extraSiteCost: 8000,
-    currentStage: "COD_COMPLETED",
-    inverterBrand: "Huawei",
-    panelBrand: "LONGi",
-    ratingDocument: 4,
-    ratingInstall: 5,
-    ratingAfterSales: 4,
-    reviewComment: "บ้าน 3 เฟส ติด 10kW ขายไฟคืนด้วย มีค่าปรับตู้ MDB เพิ่มนิดหน่อย",
-  },
-  {
-    email: "demo09@solar.local",
-    name: "สุภาพร เจริญผล",
-    utility: "PEA",
-    province: "ชลบุรี",
-    solarSizeKwp: 4.9,
-    systemType: "ON_GRID",
-    fundingType: "NO_LOAN_DIRECT_VENDOR",
-    connectionType: "PARALLEL_ONLY",
-    quotedPrice: 132000,
-    extraSiteCost: 0,
-    currentStage: "INSTALLED",
-    inverterBrand: "Solis",
-    panelBrand: "JA Solar",
-    ratingDocument: 5,
-    ratingInstall: 5,
-    ratingAfterSales: 5,
-    reviewComment: "เลือก 4.9 kWp เพื่อให้เข้าเกณฑ์ไม่ต้องสำรองจ่าย ทีมงานในชลบุรีบริการดีมาก",
-  },
-  {
-    email: "demo10@solar.local",
-    name: "เอกชัย ทองดี",
-    utility: "PEA",
-    province: "ขอนแก่น",
-    solarSizeKwp: 5.0,
-    systemType: "ON_GRID",
-    fundingType: "VENDOR_ADVANCE",
-    connectionType: "PARALLEL_ONLY",
-    quotedPrice: 138000,
-    extraSiteCost: 1500,
-    currentStage: "SUBSIDY_RECEIVED",
-    inverterBrand: "Huawei",
-    panelBrand: "Jinko",
-    ratingDocument: 5,
-    ratingInstall: 4,
-    ratingAfterSales: 5,
-    reviewComment: "ผู้รับเหมาออกส่วน 75,000 ให้ก่อน ปิดงานไวครับ",
-  },
-  {
-    email: "demo11@solar.local",
-    name: "นฤมล แสนสุข",
-    utility: "PEA",
-    province: "นครราชสีมา",
-    solarSizeKwp: 6.0,
-    systemType: "HYBRID_NO_BATTERY",
-    fundingType: "BANK_LOAN",
-    connectionType: "PARALLEL_ONLY",
-    quotedPrice: 175000,
-    extraSiteCost: 3000,
-    currentStage: "GRID_SUBMITTED",
-    inverterBrand: "Deye",
-    panelBrand: "LONGi",
-    ratingDocument: 4,
-    ratingInstall: 4,
-    ratingAfterSales: 4,
-    reviewComment: "ยื่นกู้ ธอส. ผ่านไม่ยาก รอการไฟฟ้าส่วนภูมิภาคตรวจขนานไฟ",
-  },
-  {
-    email: "demo12@solar.local",
-    name: "อนุชา รุ่งเรือง",
-    utility: "PEA",
-    province: "ภูเก็ต",
-    solarSizeKwp: 8.0,
-    systemType: "ON_GRID",
-    fundingType: "NO_LOAN_PROMPTPAY",
-    connectionType: "PARALLEL_AND_SELL",
-    quotedPrice: 215000,
-    extraSiteCost: 6000,
-    currentStage: "INSTALLED",
-    inverterBrand: "Huawei",
-    panelBrand: "Trina",
-    ratingDocument: 4,
-    ratingInstall: 5,
-    ratingAfterSales: 4,
-    reviewComment: "โครงยึดหลังคาแบบกันสนิมพิเศษสำหรับพื้นที่ติดทะเล งานแข็งแรงมาก",
-  },
-  {
-    email: "demo13@solar.local",
-    name: "กมลชนก พัฒนกิจ",
-    utility: "PEA",
-    province: "สุราษฎร์ธานี",
-    solarSizeKwp: 4.5,
-    systemType: "ON_GRID",
-    fundingType: "NO_LOAN_DIRECT_VENDOR",
-    connectionType: "PARALLEL_ONLY",
-    quotedPrice: 126000,
-    extraSiteCost: 0,
-    currentStage: "RIGHT_APPROVED",
-    inverterBrand: "Growatt",
-    panelBrand: "JA Solar",
-    ratingDocument: 4,
-    ratingInstall: 4,
-    ratingAfterSales: 4,
-    reviewComment: "เพิ่งได้อนุมัติสิทธิ์ รอช่างเข้าสำรวจหน้างานจริง",
-  },
-  {
-    email: "demo14@solar.local",
-    name: "ประเสริฐ มั่งมี",
-    utility: "PEA",
-    province: "สงขลา",
-    solarSizeKwp: 5.5,
-    systemType: "ON_GRID",
-    fundingType: "NO_LOAN_PROMPTPAY",
-    connectionType: "PARALLEL_ONLY",
-    quotedPrice: 149000,
-    extraSiteCost: 2500,
-    currentStage: "REGISTERED",
-    inverterBrand: "Solis",
-    panelBrand: "LONGi",
-    ratingDocument: 4,
-    ratingInstall: 4,
-    ratingAfterSales: 4,
-    reviewComment: "ลงทะเบียนเรียบร้อย รอประกาศสิทธิ์รอบถัดไป",
-  },
-  {
-    email: "demo15@solar.local",
-    name: "วรัญญา สุขใจ",
-    utility: "PEA",
-    province: "ระยอง",
-    solarSizeKwp: 5.0,
-    systemType: "HYBRID_WITH_BATTERY",
-    fundingType: "BANK_LOAN",
-    connectionType: "PARALLEL_ONLY",
-    quotedPrice: 239000,
-    extraSiteCost: 0,
-    currentStage: "COD_COMPLETED",
-    inverterBrand: "Deye",
-    panelBrand: "Jinko",
-    ratingDocument: 5,
-    ratingInstall: 5,
-    ratingAfterSales: 5,
-    reviewComment: "ติดตั้งพร้อมแบตเตอรี่ 10 kWh กลางคืนเปิดแอร์ได้สบาย",
-  },
-  {
-    email: "demo16@solar.local",
-    name: "พีรพล อินทร์แก้ว",
-    utility: "PEA",
-    province: "ปทุมธานี",
-    solarSizeKwp: 4.8,
-    systemType: "ON_GRID",
-    fundingType: "NO_LOAN_DIRECT_VENDOR",
-    connectionType: "PARALLEL_ONLY",
-    quotedPrice: 128000,
-    extraSiteCost: 0,
-    currentStage: "SUBSIDY_RECEIVED",
-    inverterBrand: "Huawei",
-    panelBrand: "LONGi",
-    ratingDocument: 5,
-    ratingInstall: 5,
-    ratingAfterSales: 5,
-    reviewComment: "ได้รับเงินอุดหนุนครบ 75,000 แล้ว ประหยัดค่าไฟเดือนละเกือบ 3,000 บาท",
-  },
-  {
-    email: "demo17@solar.local",
-    name: "ศิริพร นาคดี",
-    utility: "PEA",
-    province: "นครปฐม",
-    solarSizeKwp: 3.3,
-    systemType: "ON_GRID",
-    fundingType: "NO_LOAN_DIRECT_VENDOR",
-    connectionType: "PARALLEL_ONLY",
-    quotedPrice: 95000,
-    extraSiteCost: 1000,
-    currentStage: "INSTALLED",
-    inverterBrand: "Growatt",
-    panelBrand: "Trina",
-    ratingDocument: 4,
-    ratingInstall: 4,
-    ratingAfterSales: 4,
-    reviewComment: "ชุดเริ่มต้น 3.3 kW จ่ายส่วนต่างไม่แพง เหมาะกับบ้านใช้ไฟกลางวัน",
-  },
-  {
-    email: "demo18@solar.local",
-    name: "กษิดิศ เลิศล้ำ",
-    utility: "PEA",
-    province: "พระนครศรีอยุธยา",
-    solarSizeKwp: 5.0,
-    systemType: "ON_GRID",
-    fundingType: "VENDOR_ADVANCE",
-    connectionType: "PARALLEL_AND_SELL",
-    quotedPrice: 145000,
-    extraSiteCost: 0,
-    currentStage: "GRID_SUBMITTED",
-    inverterBrand: "Solis",
-    panelBrand: "JA Solar",
-    ratingDocument: 5,
-    ratingInstall: 4,
-    ratingAfterSales: 4,
-    reviewComment: "ผู้รับเหมาช่วยเดินเรื่องขายไฟ 2.20 บาท/หน่วยให้ครบทุกขั้นตอน",
-  },
-  {
-    email: "demo19@solar.local",
-    name: "รัตนาภรณ์ ไชยวงศ์",
-    utility: "PEA",
-    province: "อุดรธานี",
-    solarSizeKwp: 4.5,
-    systemType: "ON_GRID",
-    fundingType: "NO_LOAN_DIRECT_VENDOR",
-    connectionType: "PARALLEL_ONLY",
-    quotedPrice: 131000,
-    extraSiteCost: 2000,
-    currentStage: "RIGHT_APPROVED",
-    inverterBrand: "Huawei",
-    panelBrand: "LONGi",
-    ratingDocument: 4,
-    ratingInstall: 4,
-    ratingAfterSales: 4,
-    reviewComment: "ได้สิทธิ์แล้ว ผู้รับเหมาติดตามงานดีครับ",
-  },
-  {
-    email: "demo20@solar.local",
-    name: "จักรพงษ์ มีทรัพย์",
-    utility: "PEA",
-    province: "อุบลราชธานี",
-    solarSizeKwp: 6.5,
-    systemType: "HYBRID_NO_BATTERY",
-    fundingType: "BANK_LOAN",
-    connectionType: "PARALLEL_ONLY",
-    quotedPrice: 182000,
-    extraSiteCost: 3500,
-    currentStage: "CONTRACT_SIGNED",
-    inverterBrand: "Deye",
-    panelBrand: "Jinko",
-    ratingDocument: 4,
-    ratingInstall: 5,
-    ratingAfterSales: 4,
-    reviewComment: "เตรียมติดตั้งเดือนหน้า เลือกแบบ Hybrid เผื่ออนาคตซื้อแบตมาเพิ่มเอง",
-  },
+const FIRST_NAMES = [
+  "สมชาย", "วิภาดา", "ณัฐพงษ์", "กิตติศักดิ์", "อรทัย", "ธนากร", "ปิยะนุช",
+  "ชัยวัฒน์", "สุภาพร", "เอกชัย", "นฤมล", "อนุชา", "กมลชนก", "ประเสริฐ",
+  "วรัญญา", "พีรพล", "ศิริพร", "กษิดิศ", "รัตนาภรณ์", "จักรพงษ์", "พิมพ์ชนก",
+  "ธนวัฒน์", "สุรชัย", "กัญญาณัฐ", "พงศธร", "นันทนา", "ภาณุพงศ์", "ชลธิชา",
+  "ภูมิพัฒน์", "อารยา", "วรวิทย์", "ณัฐิดา", "ธีรภัทร", "จันทร์จิรา", "สราวุธ",
 ];
 
+const LAST_NAMES = [
+  "ใจดี", "รัตนชัย", "ศรีสุข", "พงษ์พานิช", "มณีรัตน์", "วงศ์สุวรรณ", "คำแก้ว",
+  "บุญเรือง", "เจริญผล", "ทองดี", "แสนสุข", "รุ่งเรือง", "พัฒนกิจ", "มั่งมี",
+  "สุขใจ", "อินทร์แก้ว", "นาคดี", "เลิศล้ำ", "ไชยวงศ์", "มีทรัพย์", "วัฒนา",
+  "สมบูรณ์", "กิตติคุณ", "ศิริชัย", "ประทุม", "สุวรรณ", "จันทรา", "อัครเดช",
+];
+
+const MEA_PROVS = ["กรุงเทพมหานคร", "นนทบุรี", "สมุทรปราการ"];
+
+const PEA_PROVS = [
+  "เชียงใหม่", "ชลบุรี", "ขอนแก่น", "นครราชสีมา", "ภูเก็ต", "สุราษฎร์ธานี",
+  "สงขลา", "ระยอง", "ปทุมธานี", "นครปฐม", "พระนครศรีอยุธยา", "อุดรธานี",
+  "อุบลราชธานี", "เชียงราย", "ลำปาง", "พิษณุโลก", "นครสวรรค์", "ราชบุรี",
+  "กาญจนบุรี", "เพชรบุรี", "ประจวบคีรีขันธ์", "สระบุรี", "ลพบุรี", "สุพรรณบุรี",
+  "ฉะเชิงเทรา", "ปราจีนบุรี", "สระแก้ว", "จันทบุรี", "ตราด", "บุรีรัมย์",
+  "สุรินทร์", "ศรีสะเกษ", "ร้อยเอ็ด", "มหาสารคาม", "กาฬสินธุ์", "สกลนคร",
+  "นครพนม", "หนองคาย", "เลย", "ชัยภูมิ", "ยโสธร", "อำนาจเจริญ", "มุกดาหาร",
+  "บึงกาฬ", "หนองบัวลำภู", "น่าน", "พะเยา", "แพร่", "แม่ฮ่องสอน", "ลำพูน",
+  "อุตรดิตถ์", "สุโขทัย", "ตาก", "กำแพงเพชร", "พิจิตร", "เพชรบูรณ์", "อุทัยธานี",
+  "ชัยนาท", "สิงห์บุรี", "อ่างทอง", "นครนายก", "สมุทรสาคร", "สมุทรสงคราม",
+  "ชุมพร", "ระนอง", "พังงา", "กระบี่", "ตรัง", "พัทลุง", "สตูล", "นครศรีธรรมราช",
+  "ปัตตานี", "ยะลา", "นราธิวาส",
+];
+
+const REVIEW_COMMENTS = [
+  "ไม่ต้องสำรองจ่าย 75,000 จริง เดินเอกสารไวมาก ติดตั้งวันเดียวจบ",
+  "ทีมช่างเก็บสายบนหลังคาเรียบร้อยดี ราคาตรงตามใบเสนอราคา ไม่มีบวกเพิ่ม",
+  "มีค่าเดินท่อร้อยสายและปรับตู้ MDB เพิ่มตามแจ้งล่วงหน้า โดยรวมประทับใจ",
+  "กู้ธนาคารดอกเบี้ย 2.50% ผ่านไม่ยาก รัฐโอนตัดยอดเงินต้นเรียบร้อย",
+  "ผู้รับเหมาช่วยเดินเรื่องขนานไฟและขายไฟ 2.20 บาท/หน่วย ครบทุกขั้นตอน",
+  "เปลี่ยน Smart Meter ฟรีกับการไฟฟ้าเรียบร้อย ค่าไฟกลางวันลดลงเกือบ 80%",
+  "ติดชุด 4.9 kWp เข้าเกณฑ์ไม่ต้องสำรองจ่าย คุ้มค่ามากครับ",
+  "งานติดตั้งแข็งแรง โครงยึดหลังคามาตรฐาน บริการหลังการขายตอบไลน์ไว",
+  "รอคิวตรวจหน้างานจากการไฟฟ้านิดหน่อย แต่ผู้รับเหมาช่วยตามเรื่องให้ตลอด",
+  "เลือกติด Hybrid พร้อมแบตเตอรี่ กลางคืนเปิดแอร์ได้สบาย ค่าไฟเหลือหลักร้อย",
+  "อธิบายสเปกแผงและอินเวอร์เตอร์ชัดเจน มีแอปดูการผลิตไฟแบบเรียลไทม์",
+  "เซ็นสัญญาแล้วเข้าติดตั้งภายใน 2 สัปดาห์ รวดเร็วกว่าที่คิด",
+];
+
+const INVERTERS = ["Huawei", "Deye", "Solis", "Growatt", "Hoymiles", "Sungrow"];
+const PANELS = ["LONGi", "Jinko", "JA Solar", "Trina Solar", "Canadian Solar"];
+const STAGES: ProjectStage[] = [
+  "REGISTERED",
+  "RIGHT_APPROVED",
+  "CONTRACT_SIGNED",
+  "INSTALLED",
+  "GRID_SUBMITTED",
+  "COD_COMPLETED",
+  "SUBSIDY_RECEIVED",
+];
+
+function pick<T>(arr: T[], idx: number): T {
+  return arr[idx % arr.length];
+}
+
 async function main() {
-  const meaVendors = await prisma.vendor.findMany({
-    where: { utility: UtilityProvider.MEA },
-    take: 10,
-    orderBy: { rawCode: "asc" },
-  });
-  const peaVendors = await prisma.vendor.findMany({
-    where: { utility: UtilityProvider.PEA },
-    take: 15,
-    orderBy: { selectionCount: { sort: "desc", nulls: "last" } },
-  });
+  const [meaVendors, peaVendors, existingCount] = await Promise.all([
+    prisma.vendor.findMany({
+      where: { utility: UtilityProvider.MEA },
+      select: { id: true },
+      take: 150,
+    }),
+    prisma.vendor.findMany({
+      where: { utility: UtilityProvider.PEA },
+      select: { id: true },
+      take: 250,
+    }),
+    prisma.submission.count(),
+  ]);
 
   if (meaVendors.length === 0 || peaVendors.length === 0) {
-    throw new Error("Please run db:seed first so vendors exist in the database.");
+    throw new Error("Please run db:seed first so vendors exist.");
   }
 
-  let createdCount = 0;
+  const toCreate = Math.max(0, TARGET_TOTAL - existingCount);
+  if (toCreate === 0) {
+    console.log(`Already have ${existingCount} submissions (>= ${TARGET_TOTAL}). Nothing to do.`);
+    return;
+  }
 
-  for (let i = 0; i < DEMO_CASES.length; i++) {
-    const c = DEMO_CASES[i];
-    const user = await prisma.user.upsert({
-      where: { email: c.email },
-      update: { name: c.name },
-      create: {
-        email: c.email,
-        name: c.name,
+  console.log(`Existing submissions: ${existingCount}. Seeding ${toCreate} more (target: ${TARGET_TOTAL})...`);
+
+  const batchSize = 100;
+  let created = 0;
+
+  for (let start = 0; start < toCreate; start += batchSize) {
+    const count = Math.min(batchSize, toCreate - start);
+    const userRows = [];
+
+    for (let j = 0; j < count; j++) {
+      const idx = existingCount + start + j + 1;
+      const name = `${pick(FIRST_NAMES, idx)} ${pick(LAST_NAMES, idx * 3)}`;
+      userRows.push({
+        id: `demo-user-${idx}`,
+        email: `demo${String(idx).padStart(4, "0")}@solar.local`,
+        name,
         emailVerified: true,
-      },
+      });
+    }
+
+    await prisma.user.createMany({
+      data: userRows,
+      skipDuplicates: true,
     });
 
-    const existingSub = await prisma.submission.findFirst({
-      where: { userId: user.id },
-      select: { id: true },
-    });
+    const subRows = [];
+    const logRows = [];
 
-    if (existingSub) continue;
+    for (let j = 0; j < count; j++) {
+      const idx = existingCount + start + j + 1;
+      // ~30% MEA, ~70% PEA
+      const isMea = idx % 10 < 3;
+      const utility = isMea ? UtilityProvider.MEA : UtilityProvider.PEA;
+      const province = isMea
+        ? pick(MEA_PROVS, idx)
+        : idx % 3 === 0
+          ? pick(PEA_PROVS.slice(0, 14), idx) // higher weight for major provinces
+          : pick(PEA_PROVS, idx);
 
-    const vendorPool = c.utility === UtilityProvider.MEA ? meaVendors : peaVendors;
-    const pickedVendor = vendorPool[i % vendorPool.length];
+      const vendorPool = isMea ? meaVendors : peaVendors;
+      const vendorId = pick(vendorPool, idx * 7).id;
 
-    const sub = await prisma.submission.create({
-      data: {
-        userId: user.id,
-        vendorId: pickedVendor.id,
-        utility: c.utility,
-        province: c.province,
-        solarSizeKwp: c.solarSizeKwp,
-        systemType: c.systemType,
-        fundingType: c.fundingType,
-        connectionType: c.connectionType,
-        quotedPrice: c.quotedPrice,
-        extraSiteCost: c.extraSiteCost,
-        currentStage: c.currentStage,
-        inverterBrand: c.inverterBrand,
-        panelBrand: c.panelBrand,
-        ratingDocument: c.ratingDocument,
-        ratingInstall: c.ratingInstall,
-        ratingAfterSales: c.ratingAfterSales,
-        reviewComment: c.reviewComment,
-        registeredAt: new Date(Date.now() - (20 - i) * 3 * 24 * 60 * 60 * 1000),
+      const sizes = [3.0, 3.5, 4.2, 4.5, 4.9, 5.0, 5.5, 6.0, 8.0, 10.0];
+      const solarSizeKwp = pick(sizes, idx);
+
+      const systemType: SolarSystemType =
+        idx % 9 === 0
+          ? "HYBRID_WITH_BATTERY"
+          : idx % 6 === 0
+            ? "HYBRID_NO_BATTERY"
+            : idx % 7 === 0
+              ? "MICRO_INVERTER"
+              : "ON_GRID";
+
+      const fundingType: FundingType =
+        solarSizeKwp < 5.0
+          ? idx % 4 === 0
+            ? "BANK_LOAN"
+            : "NO_LOAN_DIRECT_VENDOR"
+          : idx % 3 === 0
+            ? "BANK_LOAN"
+            : idx % 5 === 0
+              ? "VENDOR_ADVANCE"
+              : "NO_LOAN_PROMPTPAY";
+
+      const basePrice = Math.round(solarSizeKwp * (27_000 + (idx % 6) * 1_200));
+      const batteryAdd = systemType === "HYBRID_WITH_BATTERY" ? 75_000 : 0;
+      const quotedPrice = basePrice + batteryAdd;
+      const extraSiteCost = idx % 3 === 0 ? (idx % 5) * 1_500 : 0;
+
+      const currentStage = pick(STAGES, idx);
+      const connectionType: ConnectionType =
+        idx % 3 === 0 ? "PARALLEL_ONLY" : "PARALLEL_AND_SELL";
+
+      const subId = `demo-sub-${idx}`;
+      subRows.push({
+        id: subId,
+        userId: `demo-user-${idx}`,
+        vendorId,
+        utility,
+        province,
+        solarSizeKwp,
+        systemType,
+        fundingType,
+        connectionType,
+        quotedPrice,
+        extraSiteCost,
+        currentStage,
+        inverterBrand: pick(INVERTERS, idx),
+        panelBrand: pick(PANELS, idx),
+        ratingDocument: 3 + (idx % 3),
+        ratingInstall: 4 + (idx % 2),
+        ratingAfterSales: 3 + ((idx + 1) % 3),
+        reviewComment: pick(REVIEW_COMMENTS, idx),
+        registeredAt: new Date(Date.now() - (idx % 60) * 24 * 60 * 60 * 1000),
         isPublished: true,
-      },
+      });
+
+      logRows.push({
+        submissionId: subId,
+        stage: currentStage,
+        note: "ข้อมูลสำรวจและรีวิวตัวอย่าง",
+      });
+    }
+
+    await prisma.submission.createMany({
+      data: subRows,
+      skipDuplicates: true,
+    });
+    await prisma.stageLog.createMany({
+      data: logRows,
+      skipDuplicates: true,
     });
 
-    await prisma.stageLog.create({
-      data: {
-        submissionId: sub.id,
-        stage: c.currentStage,
-        note: "ข้อมูลตัวอย่างจากการ Seed Demo",
-      },
-    });
-
-    createdCount++;
+    created += count;
+    console.log(`  Seeded ${created}/${toCreate}`);
   }
 
-  const totalSubmissions = await prisma.submission.count({
-    where: { isPublished: true },
-  });
-
-  console.log(`Demo seed completed! Created ${createdCount} new submissions (Total published: ${totalSubmissions}).`);
+  const finalTotal = await prisma.submission.count({ where: { isPublished: true } });
+  console.log(`Done! Total published submissions in DB: ${finalTotal}`);
 }
 
 main()
