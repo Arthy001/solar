@@ -26,11 +26,64 @@ interface GeoCollection {
   features: GeoFeature[];
 }
 
+const TIERS = [
+  { label: "0", min: 0, max: 0 },
+  { label: "1–2", min: 1, max: 2 },
+  { label: "3–5", min: 3, max: 5 },
+  { label: "6–10", min: 6, max: 10 },
+  { label: "11–15", min: 11, max: 15 },
+  { label: "16–20", min: 16, max: 20 },
+  { label: "21–30", min: 21, max: 30 },
+  { label: "31–45", min: 31, max: 45 },
+  { label: "46–70", min: 46, max: 70 },
+  { label: "71–99", min: 71, max: 99 },
+  { label: "100+", min: 100, max: Infinity },
+] as const;
+
+const PALETTES = {
+  thermal: [
+    "#182027", // 0
+    "#172554", // 1-2
+    "#1E3A8A", // 3-5
+    "#0369A1", // 6-10
+    "#0E7490", // 11-15
+    "#0D9488", // 16-20
+    "#10B981", // 21-30
+    "#84CC16", // 31-45
+    "#EAB308", // 46-70
+    "#F97316", // 71-99
+    "#EF4444", // 100+
+  ],
+  viridis: [
+    "#182027", // 0
+    "#2E1065", // 1-2
+    "#4C1D95", // 3-5
+    "#3730A3", // 6-10
+    "#1D4ED8", // 11-15
+    "#0284C7", // 16-20
+    "#0D9488", // 21-30
+    "#10B981", // 31-45
+    "#84CC16", // 46-70
+    "#EAB308", // 71-99
+    "#FEF08A", // 100+
+  ],
+} as const;
+
+function getTierIndex(count: number): number {
+  if (count <= 0) return 0;
+  for (let i = 1; i < TIERS.length; i++) {
+    if (count <= TIERS[i].max) return i;
+  }
+  return TIERS.length - 1;
+}
+
 export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
   const [geo, setGeo] = useState<GeoCollection | null>(null);
   const [utilityFilter, setUtilityFilter] = useState<"ALL" | "MEA" | "PEA">("ALL");
+  const [palette, setPalette] = useState<"thermal" | "viridis">("thermal");
   const [selectedProvince, setSelectedProvince] = useState<string>("กรุงเทพมหานคร");
   const [hoveredProvince, setHoveredProvince] = useState<string | null>(null);
+  const [hoveredTier, setHoveredTier] = useState<number | null>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [dragStart, setDragStart] = useState<{ x: number; y: number } | null>(null);
@@ -48,14 +101,6 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
       map.set(s.province, s);
     }
     return map;
-  }, [stats]);
-
-  const maxSubmissions = useMemo(() => {
-    let max = 1;
-    for (const s of stats) {
-      if (s.submissionCount > max) max = s.submissionCount;
-    }
-    return max;
   }, [stats]);
 
   const { paths, meaCenter } = useMemo(() => {
@@ -102,22 +147,21 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
   const activeStat = statByProvince.get(selectedProvince) ?? null;
   const activeIsMea = MEA_PROVINCES.includes(selectedProvince);
   const hoveredStat = hoveredProvince ? statByProvince.get(hoveredProvince) ?? null : null;
+  const activeColors = PALETTES[palette];
 
   function getFill(thName: string, isMea: boolean): string {
     const dimmed =
       (utilityFilter === "MEA" && !isMea) ||
       (utilityFilter === "PEA" && isMea);
     if (dimmed) return "#12171C";
-    if (thName === selectedProvince) return "#F59E0B";
 
-    const st = statByProvince.get(thName);
-    const count = st?.submissionCount ?? 0;
-    if (count === 0) return "#182027";
-    const ratio = count / maxSubmissions;
-    if (ratio >= 0.5) return "#14B8A6";
-    if (ratio >= 0.2) return "#0D9488";
-    if (ratio >= 0.08) return "#0F766E";
-    return "#134E4A";
+    const count = statByProvince.get(thName)?.submissionCount ?? 0;
+    const tierIdx = getTierIndex(count);
+
+    if (hoveredTier !== null && tierIdx !== hoveredTier) {
+      return "#141B22";
+    }
+    return activeColors[tierIdx];
   }
 
   function handleFilterSwitch(next: "ALL" | "MEA" | "PEA") {
@@ -146,7 +190,6 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
       <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
         {/* Left: Full-height Interactive Thailand Map */}
         <div className="relative flex flex-col items-center lg:col-span-7">
-          {/* Hover Floating Pill (doesn't overwrite locked card) */}
           {hoveredProvince && (
             <div className="pointer-events-none absolute top-3 left-3 z-10 rounded-full border border-[#2D3842] bg-[#131A20]/95 px-3 py-1.5 text-[11px] text-white shadow-sm backdrop-blur-xs">
               <span className="font-semibold">{hoveredProvince}</span>
@@ -249,13 +292,13 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
                       fill={getFill(p.thName, p.isMea)}
                       stroke={
                         isSelected
-                          ? "#FEF3C7"
+                          ? "#FFFFFF"
                           : isHovered
-                            ? "#5EEAD4"
-                            : "#2D3842"
+                            ? "#E2E8F0"
+                            : "#1F2937"
                       }
                       strokeWidth={
-                        (isSelected ? 1.8 : isHovered ? 1.3 : 0.7) /
+                        (isSelected ? 2 : isHovered ? 1.2 : 0.6) /
                         Math.sqrt(zoom)
                       }
                       className="cursor-pointer transition-colors duration-150"
@@ -273,20 +316,43 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
             </svg>
           )}
 
-          {/* Heatmap Scale Legend */}
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-5 text-[11px] text-slate-400">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-xs bg-[#F59E0B]" />
-              จังหวัดที่เลือก
-            </span>
-            <div className="inline-flex items-center gap-1.5">
-              <span>น้อย</span>
-              <span className="h-2.5 w-3 rounded-xs bg-[#182027] ring-1 ring-[#2D3842]" title="0 เคส" />
-              <span className="h-2.5 w-3 rounded-xs bg-[#134E4A]" />
-              <span className="h-2.5 w-3 rounded-xs bg-[#0F766E]" />
-              <span className="h-2.5 w-3 rounded-xs bg-[#0D9488]" />
-              <span className="h-2.5 w-3 rounded-xs bg-[#14B8A6]" />
-              <span>มาก</span>
+          {/* 10-Tier Interactive Scale Legend */}
+          <div className="mt-3 flex w-full flex-col items-center gap-2 text-[10px] text-slate-400">
+            <div className="flex flex-wrap items-center justify-center gap-1">
+              <span className="mr-1 text-slate-400">น้อย</span>
+              {TIERS.map((tier, idx) => (
+                <button
+                  key={tier.label}
+                  type="button"
+                  onMouseEnter={() => setHoveredTier(idx)}
+                  onMouseLeave={() => setHoveredTier(null)}
+                  className="group flex flex-col items-center gap-0.5 px-0.5"
+                  title={`${tier.label} เคส`}
+                >
+                  <span
+                    className={`h-2.5 w-4 rounded-xs transition-transform group-hover:scale-125 ${
+                      idx === 0 ? "ring-1 ring-[#2D3842]" : ""
+                    }`}
+                    style={{ backgroundColor: activeColors[idx] }}
+                  />
+                  <span className="tabular-nums text-[9px] text-slate-500 group-hover:text-white">
+                    {tier.label}
+                  </span>
+                </button>
+              ))}
+              <span className="ml-1 text-slate-400">มาก</span>
+            </div>
+
+            <div className="flex items-center gap-3 text-[11px]">
+              <span className="inline-flex items-center gap-1.5 text-slate-300">
+                <span className="h-2.5 w-2.5 rounded-xs border-2 border-white bg-transparent" />
+                ขอบขาว = จังหวัดที่เลือก
+              </span>
+              {hoveredTier !== null && (
+                <span className="text-emerald-300">
+                  กำลังกรองระดับ: {TIERS[hoveredTier].label} เคส
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -307,27 +373,54 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
               ชี้เพื่อดูยอดสรุป และคลิกที่จังหวัดเพื่อล็อกดูรายละเอียดผู้รับเหมาในพื้นที่
             </p>
 
-            <div className="mt-4 inline-flex flex-wrap gap-1.5 rounded-full bg-[#141B22] p-1 text-xs">
-              {[
-                { id: "ALL", label: "ทั้งหมด 77 จังหวัด" },
-                { id: "MEA", label: "กฟน. MEA (3)" },
-                { id: "PEA", label: "กฟภ. PEA (74)" },
-              ].map((tab) => (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <div className="inline-flex flex-wrap gap-1 rounded-full bg-[#141B22] p-1 text-xs">
+                {[
+                  { id: "ALL", label: "ทั้งหมด 77" },
+                  { id: "MEA", label: "MEA (3)" },
+                  { id: "PEA", label: "PEA (74)" },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() =>
+                      handleFilterSwitch(tab.id as "ALL" | "MEA" | "PEA")
+                    }
+                    className={`rounded-full px-3 py-1.5 font-medium transition-colors ${
+                      utilityFilter === tab.id
+                        ? "bg-[#0D8A72] text-white"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="inline-flex gap-1 rounded-full bg-[#141B22] p-1 text-[11px]">
                 <button
-                  key={tab.id}
                   type="button"
-                  onClick={() =>
-                    handleFilterSwitch(tab.id as "ALL" | "MEA" | "PEA")
-                  }
-                  className={`rounded-full px-3 py-1.5 font-medium transition-colors ${
-                    utilityFilter === tab.id
-                      ? "bg-[#0D8A72] text-white"
+                  onClick={() => setPalette("thermal")}
+                  className={`rounded-full px-2.5 py-1.5 font-medium transition-colors ${
+                    palette === "thermal"
+                      ? "bg-[#232D36] text-amber-300"
                       : "text-slate-400 hover:text-white"
                   }`}
                 >
-                  {tab.label}
+                  Solar Thermal
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => setPalette("viridis")}
+                  className={`rounded-full px-2.5 py-1.5 font-medium transition-colors ${
+                    palette === "viridis"
+                      ? "bg-[#232D36] text-emerald-300"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  Viridis
+                </button>
+              </div>
             </div>
           </div>
 
