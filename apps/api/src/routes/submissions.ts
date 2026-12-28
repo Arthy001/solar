@@ -413,4 +413,29 @@ export const submissionRoutes = new Elysia({ prefix: "/api/submissions" })
     });
 
     return { ok: true, reportCount: updated.reportCount };
+  })
+  .delete("/:id", async ({ params, request, set }) => {
+    const session = await auth.api.getSession({ headers: request.headers });
+    if (!session) {
+      set.status = 401;
+      return { error: "กรุณาเข้าสู่ระบบก่อนลบข้อมูล" };
+    }
+
+    const existing = await prisma.submission.findUnique({
+      where: { id: params.id },
+      select: { id: true, userId: true },
+    });
+    if (!existing) {
+      set.status = 404;
+      return { error: "ไม่พบรายการที่ต้องการลบ" };
+    }
+    if (existing.userId !== session.user.id) {
+      set.status = 403;
+      return { error: "คุณไม่มีสิทธิ์ลบรายการนี้" };
+    }
+
+    await prisma.submission.delete({ where: { id: params.id } });
+    invalidateCache("stats:");
+
+    return { ok: true };
   });

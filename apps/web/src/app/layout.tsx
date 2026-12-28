@@ -16,10 +16,43 @@ const jakarta = Plus_Jakarta_Sans({
   variable: "--font-sans",
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_APP_URL || "https://solar.primenexttech.solutions";
+
 export const metadata: Metadata = {
-  title: "SolarTracker | สำรวจผู้รับเหมาและราคาจริง โซลาร์ภาคประชาชน",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "SolarTracker | สำรวจผู้รับเหมาและราคาจริง โซลาร์ภาคประชาชน",
+    template: "%s | SolarTracker",
+  },
   description:
-    "แพลตฟอร์มรวบรวมข้อมูลราคาจริง รูปแบบการเงิน ไทม์ไลน์สถานะ และรีวิวผู้รับเหมาโครงการโซลาร์ภาคประชาชน (MEA / PEA)",
+    "แพลตฟอร์มรวบรวมข้อมูลราคาจริง รูปแบบการเงิน ไม่ต้องสำรองจ่าย 75,000 บาท ไทม์ไลน์สถานะ และรีวิวผู้รับเหมาโครงการโซลาร์ภาคประชาชน (MEA / PEA) ครบทั้ง 77 จังหวัด",
+  keywords: [
+    "โซลาร์ภาคประชาชน",
+    "ผู้รับเหมาโซลาร์ MEA",
+    "ผู้รับเหมาโซลาร์ PEA",
+    "เงินอุดหนุนโซลาร์ 75000",
+    "ไม่ต้องสำรองจ่าย โซลาร์",
+    "ติดโซลาร์เซลล์ ราคา",
+  ],
+  openGraph: {
+    type: "website",
+    locale: "th_TH",
+    url: siteUrl,
+    siteName: "SolarTracker",
+    title: "SolarTracker | สำรวจผู้รับเหมาและราคาจริง โซลาร์ภาคประชาชน",
+    description:
+      "เช็กราคาจริง เปรียบเทียบผู้รับเหมา 1,713 ราย (กฟน./กฟภ.) และติดตามสถานะโครงการโซลาร์ภาคประชาชนครบ 77 จังหวัด",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SolarTracker | สำรวจผู้รับเหมาและราคาจริง โซลาร์ภาคประชาชน",
+    description:
+      "เช็กราคาจริง เปรียบเทียบผู้รับเหมา 1,713 ราย (กฟน./กฟภ.) ครบทั้ง 77 จังหวัด",
+  },
+  alternates: {
+    canonical: "/",
+  },
 };
 
 export default function RootLayout({
@@ -88,15 +121,21 @@ export default function RootLayout({
               </div>
 
               <div className="space-y-2">
-                <p className="font-semibold text-[#14171A]">แหล่งอ้างอิงรัฐ</p>
+                <p className="font-semibold text-[#14171A]">ข้อกำหนด &amp; PDPA</p>
                 <div className="flex flex-col gap-1.5">
+                  <Link href="/terms" className="hover:text-[#0D8A72]">
+                    ข้อกำหนดการใช้งาน
+                  </Link>
+                  <Link href="/privacy" className="hover:text-[#0D8A72]">
+                    นโยบายความเป็นส่วนตัว
+                  </Link>
                   <a
                     href="https://peoplesolar.mea.or.th/vendor"
                     target="_blank"
                     rel="noreferrer"
                     className="hover:text-[#0D8A72]"
                   >
-                    กฟน. (MEA)
+                    อ้างอิง กฟน. (MEA)
                   </a>
                   <a
                     href="https://peoplesolar.pea.co.th/vendors"
@@ -104,7 +143,7 @@ export default function RootLayout({
                     rel="noreferrer"
                     className="hover:text-[#0D8A72]"
                   >
-                    กฟภ. (PEA)
+                    อ้างอิง กฟภ. (PEA)
                   </a>
                 </div>
               </div>
@@ -115,9 +154,17 @@ export default function RootLayout({
                 <span className="h-2 w-2 rounded-full bg-[#0D8A72]" />
                 <span>ข้อมูลผู้รับเหมา กฟน. 865 / กฟภ. 848 ราย พร้อมใช้งาน</span>
               </div>
-              <p className="text-[11px] text-slate-400">
-                © 2026 Solar People Tracker — ข้อมูลจากภาคประชาชน (PDPA-Safe)
-              </p>
+              <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400">
+                <Link href="/terms" className="hover:text-[#0D8A72]">
+                  ข้อกำหนดการใช้งาน
+                </Link>
+                <Link href="/privacy" className="hover:text-[#0D8A72]">
+                  ความเป็นส่วนตัว (PDPA)
+                </Link>
+                <span>
+                  แพลตฟอร์มภาคประชาชนอิสระ (ไม่ใช่เว็บทางการของ กฟน./กฟภ.)
+                </span>
+              </div>
             </div>
           </div>
         </footer>

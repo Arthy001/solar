@@ -4,6 +4,14 @@ import { prisma } from "../lib/prisma";
 import { maskDisplayName, normalizeTaxId } from "../lib/mask";
 
 export const vendorRoutes = new Elysia({ prefix: "/api/vendors" })
+  .get("/codes", async () => {
+    const items = await prisma.vendor.findMany({
+      where: { isActive: true },
+      select: { vendorCode: true, updatedAt: true },
+      orderBy: { vendorCode: "asc" },
+    });
+    return { items };
+  })
   .get(
     "/",
     async ({ query }) => {

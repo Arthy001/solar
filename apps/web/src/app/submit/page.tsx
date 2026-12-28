@@ -54,6 +54,7 @@ function SubmitFormContent() {
   const [ratingInstall, setRatingInstall] = useState("");
   const [ratingAfterSales, setRatingAfterSales] = useState("");
   const [reviewComment, setReviewComment] = useState("");
+  const [consentAccepted, setConsentAccepted] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -75,6 +76,10 @@ function SubmitFormContent() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!consentAccepted) {
+      setError("กรุณาติ๊กยอมรับข้อกำหนดการใช้งานและความยินยอมก่อนบันทึกข้อมูล");
+      return;
+    }
     setError(null);
     setSubmitting(true);
     try {
@@ -479,6 +484,34 @@ function SubmitFormContent() {
                   className="w-full rounded-xl border border-[#E2DFD5] px-3.5 py-2.5"
                 />
               </div>
+
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-[#EAE7DE] bg-[#FAF9F5] p-3.5 text-[11px] leading-relaxed text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={consentAccepted}
+                  onChange={(e) => setConsentAccepted(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#0D8A72]"
+                />
+                <span>
+                  ข้าพเจ้ายืนยันว่าข้อมูลที่กรอกเป็นความจริงจากประสบการณ์ตรง
+                  ไม่ใส่ข้อมูลส่วนบุคคลของผู้อื่น และยอมรับ{" "}
+                  <Link
+                    href="/terms"
+                    target="_blank"
+                    className="font-semibold text-[#0D8A72] underline"
+                  >
+                    ข้อกำหนดการใช้งาน
+                  </Link>{" "}
+                  และ{" "}
+                  <Link
+                    href="/privacy"
+                    target="_blank"
+                    className="font-semibold text-[#0D8A72] underline"
+                  >
+                    นโยบายความเป็นส่วนตัว (PDPA)
+                  </Link>
+                </span>
+              </label>
 
               <div className="flex justify-between pt-2">
                 <button

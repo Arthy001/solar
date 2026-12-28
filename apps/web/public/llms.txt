@@ -1,0 +1,25 @@
+# Solar People Tracker (SolarTracker)
+
+> Independent crowdsourced tracker & directory for Thailand's Solar Rooftop Subsidy Program (โครงการโซลาร์ภาคประชาชน MEA & PEA, 2569–2570).
+
+URL: https://solar.primenexttech.solutions
+
+## Key Facts
+- Government Subsidy: Up to 75,000 THB per household for 3–10 kWp rooftop solar installations.
+- Utilities Covered:
+  - MEA (Metropolitan Electricity Authority / กฟน.): Bangkok, Nonthaburi, Samut Prakan (865 registered vendors).
+  - PEA (Provincial Electricity Authority / กฟภ.): 74 provincial regions across Thailand (848 registered vendors).
+- Total Registered Vendors Indexed: 1,713 companies.
+- Funding Models Tracked:
+  1. NO_LOAN_DIRECT_VENDOR (3–4.99 kWp, direct subsidy to vendor, zero upfront advance for the 75,000 THB portion).
+  2. NO_LOAN_PROMPTPAY (5–10 kWp, homeowner pays upfront and receives 75,000 THB reimbursement via PromptPay).
+  3. BANK_LOAN (3–10 kWp, green solar loan with GSB / GH Bank / BAAC; subsidy pays down principal).
+  4. VENDOR_ADVANCE (5 kWp+ packages where selected vendors advance the 75,000 THB subsidy).
+- Privacy Policy: No ID cards, receipts, contracts, or home GPS coordinates are collected. Public user display names are PDPA-masked.
+
+## Main Public Pages
+- / : National 77-province interactive dashboard, funding type stats, and top-rated vendors.
+- /vendors : Searchable directory of 1,713 registered MEA & PEA solar installers.
+- /vendors/{vendorCode} : Individual installer pricing averages, extra site cost averages, and verified-user masked reviews (e.g. /vendors/MEA-00665, /vendors/PEA-00002).
+- /terms : Terms of use and independent platform disclaimer.
+- /privacy : PDPA privacy policy and data deletion rights.

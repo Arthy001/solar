@@ -39,6 +39,7 @@ export default function MySubmissionsPage() {
   const [stageEdits, setStageEdits] = useState<Record<string, string>>({});
   const [noteEdits, setNoteEdits] = useState<Record<string, string>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const loadMine = useCallback(async () => {
     setLoading(true);
@@ -82,6 +83,24 @@ export default function MySubmissionsPage() {
       }
     } finally {
       setSavingId(null);
+    }
+  }
+
+  async function handleDelete(id: string) {
+    if (!window.confirm("ยืนยันการลบรายการนี้ถาวร? (ไม่สามารถกู้คืนได้)")) {
+      return;
+    }
+    setDeletingId(id);
+    try {
+      const res = await fetch(`${API_URL}/api/submissions/${id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (res.ok) {
+        await loadMine();
+      }
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -188,9 +207,19 @@ export default function MySubmissionsPage() {
                   </p>
                 </div>
 
-                <span className="rounded-full bg-[#EAF8F2] px-3 py-1 text-[11px] font-semibold text-[#0D8A72]">
-                  {STAGE_LABELS[sub.currentStage] || sub.currentStage}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full bg-[#EAF8F2] px-3 py-1 text-[11px] font-semibold text-[#0D8A72]">
+                    {STAGE_LABELS[sub.currentStage] || sub.currentStage}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={deletingId === sub.id}
+                    onClick={() => handleDelete(sub.id)}
+                    className="rounded-full border border-rose-200 px-2.5 py-1 text-[11px] font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                  >
+                    {deletingId === sub.id ? "กำลังลบ..." : "ลบรายการ"}
+                  </button>
+                </div>
               </div>
 
               <div className="mt-4 flex flex-col gap-2 border-t border-[#F2EFE8] pt-3.5 sm:flex-row sm:items-center">

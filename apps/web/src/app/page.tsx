@@ -9,6 +9,7 @@ import { PastelFundingCards } from "@/components/PastelFundingCards";
 import { StatsCurveBanner } from "@/components/StatsCurveBanner";
 import { ThailandMap, type ProvinceStat } from "@/components/ThailandMap";
 import { TopVendorShowcase, type TopVendorItem } from "@/components/TopVendorShowcase";
+import { FaqSection, SOLAR_FAQS } from "@/components/FaqSection";
 
 export const dynamic = "force-dynamic";
 
@@ -95,8 +96,44 @@ export default async function HomePage() {
     };
   });
 
+  const siteUrl =
+    process.env.NEXT_PUBLIC_APP_URL || "https://solar.primenexttech.solutions";
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        name: "SolarTracker",
+        url: siteUrl,
+        description:
+          "แพลตฟอร์มรวบรวมข้อมูลผู้รับเหมา ราคาจริง และสถานะโครงการโซลาร์ภาคประชาชน MEA / PEA",
+        potentialAction: {
+          "@type": "SearchAction",
+          target: `${siteUrl}/vendors?search={search_term_string}`,
+          "query-input": "required name=search_term_string",
+        },
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: SOLAR_FAQS.map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: item.a,
+          },
+        })),
+      },
+    ],
+  };
+
   return (
     <div className="mx-auto max-w-6xl space-y-16 px-4 pt-8 pb-6 sm:px-6 lg:px-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {/* 1. Hero Section (Image 1 Layout) */}
       <section className="pt-2">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
@@ -216,7 +253,10 @@ export default async function HomePage() {
         <DashboardCharts data={overview} />
       </section>
 
-      {/* 6. Bottom CTA Banner (Image 9 style) */}
+      {/* 6. FAQ Section (AEO & GEO) */}
+      <FaqSection />
+
+      {/* 7. Bottom CTA Banner (Image 9 style) */}
       <section className="py-6 text-center">
         <h2 className="text-3xl font-bold tracking-tight text-[#14171A] sm:text-4xl">
           ช่วยกันแชร์ราคาจริงให้คนไทยด้วยกัน
