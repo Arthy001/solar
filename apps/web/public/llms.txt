@@ -1,25 +1,32 @@
 # Solar People Tracker (SolarTracker)
 
-> Independent crowdsourced tracker & directory for Thailand's Solar Rooftop Subsidy Program (โครงการโซลาร์ภาคประชาชน MEA & PEA, 2569–2570).
+> Independent crowdsourced tracker & directory for Thailand's Solar Rooftop Subsidy Program (โครงการโซลาร์ภาคประชาชน MEA & PEA, Oct 2026 – Sep 2027).
 
 URL: https://solar.primenexttech.solutions
 
-## Key Facts
-- Government Subsidy: Up to 75,000 THB per household for 3–10 kWp rooftop solar installations.
+## Key Facts (Updated Dec 2026 / พ.ศ. 2569)
+- Government Subsidy: Up to 75,000 THB per household (actual cost, effective Oct 27, 2026) for 3–10 kWp rooftop solar installations.
+- Excess Power Buyback: 2.20 THB/unit for 20 years (capped at 5 kW AC excess export per meter).
+- Smart Meter Replacement: Free of charge by MEA / PEA.
+- Eligibility: Thai individuals, Type 1 residential electricity users (excludes temporary meters and condominiums), bill name must match National ID, 1 person / 1 right nationwide (MEA + PEA combined).
+- Key Deadlines:
+  - Registration: Oct 27, 2026 – Mar 31, 2027 (31 มี.ค. 2570)
+  - Bank Loan Application: by Jul 31, 2027 (31 ก.ค. 2570)
+  - Grid Connection Request: by Aug 31, 2027 (31 ส.ค. 2570)
+  - Installation & Tax Invoice Submission: by Sep 30, 2027 (30 ก.ย. 2570)
 - Utilities Covered:
-  - MEA (Metropolitan Electricity Authority / กฟน.): Bangkok, Nonthaburi, Samut Prakan (865 registered vendors).
-  - PEA (Provincial Electricity Authority / กฟภ.): 74 provincial regions across Thailand (848 registered vendors).
-- Total Registered Vendors Indexed: 1,713 companies.
+  - MEA (กฟน.): Bangkok, Nonthaburi, Samut Prakan (865 registered vendors).
+  - PEA (กฟภ.): 74 provincial regions across Thailand (848 registered vendors).
 - Funding Models Tracked:
   1. NO_LOAN_DIRECT_VENDOR (3–4.99 kWp, direct subsidy to vendor, zero upfront advance for the 75,000 THB portion).
   2. NO_LOAN_PROMPTPAY (5–10 kWp, homeowner pays upfront and receives 75,000 THB reimbursement via PromptPay).
-  3. BANK_LOAN (3–10 kWp, green solar loan with GSB / GH Bank / BAAC; subsidy pays down principal).
+  3. BANK_LOAN (3–10 kWp, 2.50%/year green solar loan for 7–9 years with GSB / GH Bank / BAAC / IBANK).
   4. VENDOR_ADVANCE (5 kWp+ packages where selected vendors advance the 75,000 THB subsidy).
 - Privacy Policy: No ID cards, receipts, contracts, or home GPS coordinates are collected. Public user display names are PDPA-masked.
 
 ## Main Public Pages
-- / : National 77-province interactive dashboard, funding type stats, and top-rated vendors.
+- / : National 77-province interactive dashboard, funding type stats, deadlines, and top-rated vendors.
 - /vendors : Searchable directory of 1,713 registered MEA & PEA solar installers.
-- /vendors/{vendorCode} : Individual installer pricing averages, extra site cost averages, and verified-user masked reviews (e.g. /vendors/MEA-00665, /vendors/PEA-00002).
+- /vendors/{vendorCode} : Individual installer pricing averages, extra site cost averages, and verified-user masked reviews.
 - /terms : Terms of use and independent platform disclaimer.
 - /privacy : PDPA privacy policy and data deletion rights.

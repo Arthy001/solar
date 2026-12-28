@@ -240,6 +240,63 @@ export default async function HomePage() {
       {/* 3. Pastel 4-Card Guarantee / Funding Conditions (Image 6 style) */}
       <PastelFundingCards byFundingType={overview.byFundingType} />
 
+      {/* 3.5 Key Program Deadlines & Rules (Updated Dec 2026) */}
+      <section className="rounded-3xl border border-[#E9E7E0] bg-white p-6 sm:p-8">
+        <div className="flex flex-col justify-between gap-2 border-b border-[#F2EFE8] pb-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="text-[11px] font-semibold tracking-widest text-[#0D8A72] uppercase">
+              Official Program Timeline (อัปเดตล่าสุด ธ.ค. 2569)
+            </p>
+            <h2 className="mt-1 text-xl font-bold text-[#14171A]">
+              กำหนดการและเงื่อนไขสำคัญ โครงการโซลาร์ภาคประชาชน
+            </h2>
+          </div>
+          <p className="text-[11px] text-slate-500">
+            ผู้ใช้ไฟประเภท 1 บ้านอยู่อาศัย • ชื่อบิลตรงบัตร • 1 คน / 1 สิทธิ์ • Smart Meter ฟรี
+          </p>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            {
+              date: "ถึง 31 มี.ค. 2570",
+              title: "เปิดลงทะเบียนรับสิทธิ์",
+              desc: "เริ่ม 27 ต.ค. 2569 ผ่านเว็บ กฟน. / กฟภ. ขนาด 3–10 kWp",
+            },
+            {
+              date: "ภายใน 31 ก.ค. 2570",
+              title: "ยื่นขอสินเชื่อธนาคาร",
+              desc: "ออมสิน, ธอส., ธ.ก.ส., ธอท. ดอกเบี้ยพิเศษ 2.50% นาน 7–9 ปี",
+            },
+            {
+              date: "ภายใน 31 ส.ค. 2570",
+              title: "ยื่นคำขอเชื่อมต่อระบบ",
+              desc: "ขายไฟส่วนเกินได้ 2.20 บ./หน่วย นาน 20 ปี (ไม่เกิน 5 kW AC)",
+            },
+            {
+              date: "ภายใน 30 ก.ย. 2570",
+              title: "ติดตั้งเสร็จและใช้สิทธิ์",
+              desc: "เชื่อมต่อระบบสำเร็จพร้อมยื่นใบกำกับภาษีรับเงินสูงสุด 75,000 บ.",
+            },
+          ].map((item) => (
+            <div
+              key={item.date}
+              className="rounded-2xl border border-[#EFECE4] bg-[#FAF9F5] p-4"
+            >
+              <span className="inline-block rounded-full bg-[#C6F1E7] px-2.5 py-0.5 text-[11px] font-bold text-[#0E6B58]">
+                {item.date}
+              </span>
+              <h3 className="mt-2.5 text-xs font-bold text-[#14171A]">
+                {item.title}
+              </h3>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                {item.desc}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* 4. Top Vendor Split Showcase (Images 3 & 10 style) */}
       <TopVendorShowcase vendors={topVendors} />
 

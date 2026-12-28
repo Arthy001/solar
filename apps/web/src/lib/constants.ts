@@ -33,8 +33,8 @@ export const SYSTEM_TYPE_LABELS: Record<string, string> = {
 };
 
 export const CONNECTION_LABELS: Record<string, string> = {
-  PARALLEL_ONLY: "ขนานไฟอย่างเดียว (~535 บ.)",
-  PARALLEL_AND_SELL: "ขนานไฟ + ขายไฟคืน 2.20 บ. (~2,140 บ.)",
+  PARALLEL_ONLY: "ขนานไฟอย่างเดียว (ใช้เองภายในบ้าน)",
+  PARALLEL_AND_SELL: "ขนานไฟ + ขายไฟส่วนเกิน 2.20 บ./หน่วย (ไม่เกิน 5 kW AC นาน 20 ปี • เปลี่ยน Smart Meter ฟรี)",
 };
 
 export const STAGE_ORDER = [

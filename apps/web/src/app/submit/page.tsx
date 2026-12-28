@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { Check, Search, Star, X } from "lucide-react";
 import { API_URL } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import {
@@ -12,6 +13,7 @@ import {
   STAGE_LABELS,
   STAGE_ORDER,
   SYSTEM_TYPE_LABELS,
+  formatBaht,
 } from "@/lib/constants";
 import { THAI_PROVINCES } from "@/lib/provinces";
 
@@ -21,6 +23,52 @@ interface VendorOption {
   rawCode: string;
   utility: "MEA" | "PEA";
   nameTh: string;
+  province: string | null;
+}
+
+const QUICK_SIZES = ["3", "4.9", "5", "8", "10"];
+const INVERTER_BRANDS = ["Huawei", "Deye", "Solis", "Growatt", "Hoymiles", "Sungrow"];
+const PANEL_BRANDS = ["LONGi", "Jinko", "JA Solar", "Trina Solar", "Canadian Solar"];
+
+function StarPicker({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number | null;
+  onChange: (val: number | null) => void;
+}) {
+  return (
+    <div className="rounded-2xl border border-[#EAE7DE] bg-[#FAF9F5] p-3">
+      <p className="text-[11px] font-medium text-slate-600">{label}</p>
+      <div className="mt-2 flex items-center gap-1">
+        {[1, 2, 3, 4, 5].map((n) => {
+          const active = value !== null && n <= value;
+          return (
+            <button
+              key={n}
+              type="button"
+              onClick={() => onChange(value === n ? null : n)}
+              className="rounded p-0.5 transition-transform hover:scale-110"
+              aria-label={`${label} ${n} ดาว`}
+            >
+              <Star
+                className={`h-5 w-5 ${
+                  active
+                    ? "fill-amber-400 text-amber-400"
+                    : "text-slate-300"
+                }`}
+              />
+            </button>
+          );
+        })}
+        <span className="ml-1.5 text-[11px] tabular-nums text-slate-500">
+          {value ? `${value}/5` : "ไม่ระบุ"}
+        </span>
+      </div>
+    </div>
+  );
 }
 
 function SubmitFormContent() {
@@ -32,7 +80,9 @@ function SubmitFormContent() {
   const [utility, setUtility] = useState<"MEA" | "PEA">(
     searchParams.get("utility") === "PEA" ? "PEA" : "MEA"
   );
-  const [province, setProvince] = useState("กรุงเทพมหานคร");
+  const [province, setProvince] = useState(
+    searchParams.get("utility") === "PEA" ? "เชียงใหม่" : "กรุงเทพมหานคร"
+  );
   const [currentStage, setCurrentStage] = useState("REGISTERED");
   const [fundingType, setFundingType] = useState(
     searchParams.get("fundingType") || "NO_LOAN_DIRECT_VENDOR"
@@ -40,39 +90,66 @@ function SubmitFormContent() {
 
   const [vendorSearch, setVendorSearch] = useState("");
   const [vendorOptions, setVendorOptions] = useState<VendorOption[]>([]);
+  const [selectedVendor, setSelectedVendor] = useState<VendorOption | null>(null);
   const [vendorId, setVendorId] = useState(searchParams.get("vendorId") ?? "");
 
   const [solarSizeKwp, setSolarSizeKwp] = useState("");
   const [systemType, setSystemType] = useState("ON_GRID");
-  const [connectionType, setConnectionType] = useState("PARALLEL_ONLY");
+  const [connectionType, setConnectionType] = useState("PARALLEL_AND_SELL");
   const [quotedPrice, setQuotedPrice] = useState("");
   const [extraSiteCost, setExtraSiteCost] = useState("");
   const [bankName, setBankName] = useState("");
   const [inverterBrand, setInverterBrand] = useState("");
   const [panelBrand, setPanelBrand] = useState("");
-  const [ratingDocument, setRatingDocument] = useState("");
-  const [ratingInstall, setRatingInstall] = useState("");
-  const [ratingAfterSales, setRatingAfterSales] = useState("");
+  const [ratingDocument, setRatingDocument] = useState<number | null>(null);
+  const [ratingInstall, setRatingInstall] = useState<number | null>(null);
+  const [ratingAfterSales, setRatingAfterSales] = useState<number | null>(null);
   const [reviewComment, setReviewComment] = useState("");
   const [consentAccepted, setConsentAccepted] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Load preselected vendor if passed via query string
   useEffect(() => {
-    const qs = new URLSearchParams({ utility, limit: "30" });
-    if (vendorSearch.trim()) qs.set("search", vendorSearch.trim());
-    fetch(`${API_URL}/api/vendors?${qs.toString()}`)
-      .then((r) => r.json())
-      .then((d) => setVendorOptions(d.items ?? []))
+    const preId = searchParams.get("vendorId");
+    if (!preId) return;
+    fetch(`${API_URL}/api/vendors/${encodeURIComponent(preId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.vendor) {
+          setSelectedVendor(d.vendor);
+          setVendorId(d.vendor.id);
+        }
+      })
       .catch(() => {});
+  }, [searchParams]);
+
+  // Debounced vendor search
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const qs = new URLSearchParams({ utility, limit: "12" });
+      if (vendorSearch.trim()) qs.set("search", vendorSearch.trim());
+      fetch(`${API_URL}/api/vendors?${qs.toString()}`)
+        .then((r) => r.json())
+        .then((d) => setVendorOptions(d.items ?? []))
+        .catch(() => {});
+    }, 200);
+    return () => clearTimeout(timer);
   }, [utility, vendorSearch]);
 
   function handleProvinceChange(nextProv: string) {
     setProvince(nextProv);
     setUtility(MEA_PROVINCES.includes(nextProv) ? "MEA" : "PEA");
     setVendorId("");
+    setSelectedVendor(null);
   }
+
+  const parsedPrice = Number(quotedPrice);
+  const netAfterSubsidy =
+    quotedPrice && !Number.isNaN(parsedPrice) && parsedPrice > 0
+      ? Math.max(0, parsedPrice - 75_000)
+      : null;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -101,9 +178,9 @@ function SubmitFormContent() {
           bankName: bankName.trim() || null,
           inverterBrand: inverterBrand.trim() || null,
           panelBrand: panelBrand.trim() || null,
-          ratingDocument: ratingDocument ? Number(ratingDocument) : null,
-          ratingInstall: ratingInstall ? Number(ratingInstall) : null,
-          ratingAfterSales: ratingAfterSales ? Number(ratingAfterSales) : null,
+          ratingDocument,
+          ratingInstall,
+          ratingAfterSales,
           reviewComment: reviewComment.trim() || null,
         }),
       });
@@ -137,7 +214,7 @@ function SubmitFormContent() {
             กรุณาเข้าสู่ระบบก่อนแชร์ข้อมูล
           </h1>
           <p className="mt-1.5 text-xs text-slate-500">
-            เพื่อให้คุณกลับมาอัปเดตสถานะโครงการและป้องกันสแปมข้อมูล
+            เพื่อให้คุณกลับมาอัปเดตสถานะโครงการและป้องกันสแปมข้อมูล (รองรับ Google Login)
           </p>
           <Link
             href="/login"
@@ -226,7 +303,11 @@ function SubmitFormContent() {
                         name="utility"
                         value={u}
                         checked={utility === u}
-                        onChange={() => setUtility(u)}
+                        onChange={() => {
+                          setUtility(u);
+                          setVendorId("");
+                          setSelectedVendor(null);
+                        }}
                         className="sr-only"
                       />
                       {u === "MEA" ? "กฟน. (MEA)" : "กฟภ. (PEA)"}
@@ -268,27 +349,73 @@ function SubmitFormContent() {
             <div className="space-y-4">
               <div>
                 <label className="mb-1.5 block font-medium text-slate-700">
-                  ค้นหาและเลือกผู้รับเหมา ({utility}) — ข้ามได้ถ้ายังไม่เลือก
+                  ผู้รับเหมาที่เลือก ({utility}) — กดเลือกจากรายการด้านล่าง (หรือข้ามได้)
                 </label>
-                <input
-                  type="text"
-                  value={vendorSearch}
-                  onChange={(e) => setVendorSearch(e.target.value)}
-                  placeholder="พิมพ์ชื่อบริษัท หรือเลขทะเบียน เช่น 00665..."
-                  className="mb-2 w-full rounded-xl border border-[#E2DFD5] px-3.5 py-2.5"
-                />
-                <select
-                  value={vendorId}
-                  onChange={(e) => setVendorId(e.target.value)}
-                  className="w-full rounded-xl border border-[#E2DFD5] bg-white px-3.5 py-2.5"
-                >
-                  <option value="">-- ยังไม่ได้เลือกผู้รับเหมา --</option>
-                  {vendorOptions.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      [{v.utility} #{v.rawCode}] {v.nameTh}
-                    </option>
-                  ))}
-                </select>
+
+                {selectedVendor ? (
+                  <div className="flex items-center justify-between rounded-2xl border border-[#0D8A72] bg-[#EAF8F2] px-4 py-3">
+                    <div>
+                      <span className="inline-flex items-center gap-1 font-bold text-[#0D8A72]">
+                        <Check className="h-3.5 w-3.5" />
+                        [{selectedVendor.utility} #{selectedVendor.rawCode}]{" "}
+                        {selectedVendor.nameTh}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedVendor(null);
+                        setVendorId("");
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:text-rose-600"
+                    >
+                      <X className="h-3 w-3" />
+                      เปลี่ยน
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-slate-400" />
+                      <input
+                        type="text"
+                        value={vendorSearch}
+                        onChange={(e) => setVendorSearch(e.target.value)}
+                        placeholder="พิมพ์ชื่อบริษัท หรือเลขทะเบียน เช่น 00665..."
+                        className="w-full rounded-xl border border-[#E2DFD5] py-2.5 pr-3.5 pl-9 focus:border-[#0D8A72] focus:outline-none"
+                      />
+                    </div>
+                    <div className="max-h-44 divide-y divide-[#F2EFE8] overflow-y-auto rounded-xl border border-[#E2DFD5] bg-[#FAF9F5]">
+                      {vendorOptions.length === 0 ? (
+                        <p className="p-3 text-center text-[11px] text-slate-400">
+                          ไม่พบผู้รับเหมาที่ตรงกับคำค้น
+                        </p>
+                      ) : (
+                        vendorOptions.map((v) => (
+                          <button
+                            key={v.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedVendor(v);
+                              setVendorId(v.id);
+                            }}
+                            className="flex w-full items-center justify-between px-3.5 py-2 text-left hover:bg-white"
+                          >
+                            <span className="truncate font-medium text-[#14171A]">
+                              <span className="mr-1.5 text-[11px] font-semibold text-[#0D8A72]">
+                                #{v.rawCode}
+                              </span>
+                              {v.nameTh}
+                            </span>
+                            <span className="ml-2 shrink-0 text-[10px] text-slate-400">
+                              เลือก →
+                            </span>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -311,14 +438,22 @@ function SubmitFormContent() {
               {fundingType === "BANK_LOAN" && (
                 <div>
                   <label className="mb-1.5 block font-medium text-slate-700">
-                    ธนาคารที่กู้ (เช่น ออมสิน / ธอส. / ธ.ก.ส.)
+                    ธนาคารที่กู้ (ดอกเบี้ย 2.50% นาน 7–9 ปี)
                   </label>
                   <input
                     type="text"
+                    list="bank-list"
                     value={bankName}
                     onChange={(e) => setBankName(e.target.value)}
+                    placeholder="เลือกหรือพิมพ์ชื่อธนาคาร..."
                     className="w-full rounded-xl border border-[#E2DFD5] px-3.5 py-2.5"
                   />
+                  <datalist id="bank-list">
+                    <option value="ธนาคารออมสิน" />
+                    <option value="ธนาคารอาคารสงเคราะห์ (ธอส.)" />
+                    <option value="ธ.ก.ส." />
+                    <option value="ธนาคารอิสลามแห่งประเทศไทย (ธอท.)" />
+                  </datalist>
                 </div>
               )}
 
@@ -329,11 +464,19 @@ function SubmitFormContent() {
                   </label>
                   <input
                     type="number"
+                    min={0}
+                    inputMode="numeric"
                     value={quotedPrice}
                     onChange={(e) => setQuotedPrice(e.target.value)}
                     placeholder="เช่น 135000"
                     className="w-full rounded-xl border border-[#E2DFD5] px-3.5 py-2.5"
                   />
+                  {netAfterSubsidy !== null && (
+                    <p className="mt-1 text-[11px] text-[#0D8A72]">
+                      จ่ายจริงหลังหักรัฐช่วย 75,000 ≈{" "}
+                      <b>{formatBaht(netAfterSubsidy)}</b>
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="mb-1.5 block font-medium text-slate-700">
@@ -341,6 +484,8 @@ function SubmitFormContent() {
                   </label>
                   <input
                     type="number"
+                    min={0}
+                    inputMode="numeric"
                     value={extraSiteCost}
                     onChange={(e) => setExtraSiteCost(e.target.value)}
                     placeholder="0"
@@ -373,17 +518,37 @@ function SubmitFormContent() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block font-medium text-slate-700">
-                    ขนาดติดตั้ง (kWp)
+                    ขนาดติดตั้ง (3 – 10 kWp)
                   </label>
+                  <div className="mb-2 flex flex-wrap gap-1.5">
+                    {QUICK_SIZES.map((sz) => (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() => setSolarSizeKwp(sz)}
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                          solarSizeKwp === sz
+                            ? "bg-[#0D8A72] text-white"
+                            : "bg-[#F3F2EC] text-slate-600 hover:bg-[#E7E4DA]"
+                        }`}
+                      >
+                        {sz} kWp
+                      </button>
+                    ))}
+                  </div>
                   <input
                     type="number"
                     step="0.1"
+                    min={1}
+                    max={20}
+                    inputMode="decimal"
                     value={solarSizeKwp}
                     onChange={(e) => setSolarSizeKwp(e.target.value)}
-                    placeholder="เช่น 5.0"
+                    placeholder="หรือพิมพ์ตัวเลข เช่น 5.0"
                     className="w-full rounded-xl border border-[#E2DFD5] px-3.5 py-2.5"
                   />
                 </div>
+
                 <div>
                   <label className="mb-1.5 block font-medium text-slate-700">
                     ประเภทระบบ
@@ -426,11 +591,17 @@ function SubmitFormContent() {
                   </label>
                   <input
                     type="text"
+                    list="inverter-brands"
                     value={inverterBrand}
                     onChange={(e) => setInverterBrand(e.target.value)}
-                    placeholder="เช่น Huawei / Deye / Solis"
+                    placeholder="เลือกหรือพิมพ์ยี่ห้อ..."
                     className="w-full rounded-xl border border-[#E2DFD5] px-3.5 py-2.5"
                   />
+                  <datalist id="inverter-brands">
+                    {INVERTER_BRANDS.map((b) => (
+                      <option key={b} value={b} />
+                    ))}
+                  </datalist>
                 </div>
                 <div>
                   <label className="mb-1.5 block font-medium text-slate-700">
@@ -438,38 +609,36 @@ function SubmitFormContent() {
                   </label>
                   <input
                     type="text"
+                    list="panel-brands"
                     value={panelBrand}
                     onChange={(e) => setPanelBrand(e.target.value)}
-                    placeholder="เช่น LONGi / Jinko / JA"
+                    placeholder="เลือกหรือพิมพ์ยี่ห้อ..."
                     className="w-full rounded-xl border border-[#E2DFD5] px-3.5 py-2.5"
                   />
+                  <datalist id="panel-brands">
+                    {PANEL_BRANDS.map((b) => (
+                      <option key={b} value={b} />
+                    ))}
+                  </datalist>
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { label: "เดินเอกสาร (1-5)", val: ratingDocument, set: setRatingDocument },
-                  { label: "งานติดตั้ง (1-5)", val: ratingInstall, set: setRatingInstall },
-                  { label: "หลังการขาย (1-5)", val: ratingAfterSales, set: setRatingAfterSales },
-                ].map((r) => (
-                  <div key={r.label}>
-                    <label className="mb-1.5 block font-medium text-slate-700">
-                      {r.label}
-                    </label>
-                    <select
-                      value={r.val}
-                      onChange={(e) => r.set(e.target.value)}
-                      className="w-full rounded-xl border border-[#E2DFD5] bg-white px-2.5 py-2.5"
-                    >
-                      <option value="">ไม่ระบุ</option>
-                      {[5, 4, 3, 2, 1].map((n) => (
-                        <option key={n} value={n}>
-                          {n} ดาว
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ))}
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <StarPicker
+                  label="เดินเอกสาร"
+                  value={ratingDocument}
+                  onChange={setRatingDocument}
+                />
+                <StarPicker
+                  label="งานติดตั้ง"
+                  value={ratingInstall}
+                  onChange={setRatingInstall}
+                />
+                <StarPicker
+                  label="หลังการขาย"
+                  value={ratingAfterSales}
+                  onChange={setRatingAfterSales}
+                />
               </div>
 
               <div>
