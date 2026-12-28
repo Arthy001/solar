@@ -91,9 +91,9 @@ export function Navbar() {
           ) : session?.user ? (
             <div className="flex items-center gap-2">
               <Link
-                href="/my-submissions"
+                href="/profile"
                 className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0D8A72] text-xs font-bold text-white"
-                title={session.user.name}
+                title={`โปรไฟล์: ${session.user.name}`}
               >
                 {session.user.name.slice(0, 1).toUpperCase()}
               </Link>
@@ -169,9 +169,13 @@ export function Navbar() {
           <div className="mt-3 border-t border-[#E9E7E0] pt-3">
             {session?.user ? (
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#14171A]">
-                  {session.user.name}
-                </span>
+                <Link
+                  href="/profile"
+                  onClick={() => setMobileOpen(false)}
+                  className="text-xs font-semibold text-[#14171A] underline"
+                >
+                  {session.user.name} (โปรไฟล์)
+                </Link>
                 <button
                   onClick={() => {
                     setMobileOpen(false);
