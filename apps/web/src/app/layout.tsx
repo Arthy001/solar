@@ -130,6 +130,14 @@ export default function RootLayout({
                     นโยบายความเป็นส่วนตัว
                   </Link>
                   <a
+                    href="https://primenexttech.solutions"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-[#0D8A72]"
+                  >
+                    ติดต่อเรา (Prime Next Tech Solution)
+                  </a>
+                  <a
                     href="https://peoplesolar.mea.or.th/vendor"
                     target="_blank"
                     rel="noreferrer"

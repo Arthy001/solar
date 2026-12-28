@@ -49,6 +49,14 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
     return map;
   }, [stats]);
 
+  const maxSubmissions = useMemo(() => {
+    let max = 1;
+    for (const s of stats) {
+      if (s.submissionCount > max) max = s.submissionCount;
+    }
+    return max;
+  }, [stats]);
+
   const paths = useMemo(() => {
     if (!geo) return [];
     const projection = geoMercator().fitExtent(
@@ -83,9 +91,12 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
 
     const st = statByProvince.get(thName);
     const count = st?.submissionCount ?? 0;
-    if (count >= 3) return "#0F766E";
-    if (count >= 1) return "#115E59";
-    return "#1C242B";
+    if (count === 0) return "#1C242B";
+    const ratio = count / maxSubmissions;
+    if (ratio >= 0.5) return "#0F766E";
+    if (ratio >= 0.2) return "#115E59";
+    if (ratio >= 0.08) return "#164E4A";
+    return "#1A3438";
   }
 
   return (
