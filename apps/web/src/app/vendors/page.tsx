@@ -6,6 +6,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { Search, ArrowUpRight } from "lucide-react";
 import { API_URL } from "@/lib/api";
 import { THAI_PROVINCES } from "@/lib/provinces";
+import { SearchableSelect } from "@/components/SearchableSelect";
 
 interface VendorItem {
   id: string;
@@ -121,21 +122,18 @@ function VendorsDirectoryContent() {
           <option value="PEA">PEA (กฟภ.)</option>
         </select>
 
-        <select
-          value={province}
-          onChange={(e) => {
-            setProvince(e.target.value);
-            setPage(1);
-          }}
-          className="rounded-2xl border border-[#E9E7E0] bg-white px-3.5 py-2.5 text-xs font-medium text-[#14171A] focus:outline-none sm:col-span-3"
-        >
-          <option value="">ทุกจังหวัด (77 จังหวัด)</option>
-          {THAI_PROVINCES.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
+        <div className="rounded-2xl border border-[#E9E7E0] bg-white px-3.5 py-2.5 text-xs font-medium text-[#14171A] sm:col-span-3">
+          <SearchableSelect
+            value={province}
+            onChange={(val) => {
+              setProvince(val);
+              setPage(1);
+            }}
+            options={THAI_PROVINCES.map((p) => ({ value: p, label: p }))}
+            emptyLabel="ทุกจังหวัด (77 จังหวัด)"
+            searchPlaceholder="พิมพ์ชื่อจังหวัด..."
+          />
+        </div>
 
         <button
           type="submit"

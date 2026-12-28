@@ -16,6 +16,7 @@ import {
   formatBaht,
 } from "@/lib/constants";
 import { THAI_PROVINCES } from "@/lib/provinces";
+import { SearchableSelect } from "@/components/SearchableSelect";
 
 interface VendorOption {
   id: string;
@@ -271,17 +272,14 @@ function SubmitFormContent() {
                 <label className="mb-1.5 block font-medium text-slate-700">
                   จังหวัดที่ติดตั้ง *
                 </label>
-                <select
-                  value={province}
-                  onChange={(e) => handleProvinceChange(e.target.value)}
-                  className="w-full rounded-xl border border-[#E2DFD5] bg-white px-3.5 py-2.5"
-                >
-                  {THAI_PROVINCES.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </select>
+                <div className="rounded-xl border border-[#E2DFD5] bg-white px-3.5 py-2.5 text-xs font-medium text-[#14171A]">
+                  <SearchableSelect
+                    value={province}
+                    onChange={handleProvinceChange}
+                    options={THAI_PROVINCES.map((p) => ({ value: p, label: p }))}
+                    searchPlaceholder="พิมพ์ชื่อจังหวัด..."
+                  />
+                </div>
               </div>
 
               <div>

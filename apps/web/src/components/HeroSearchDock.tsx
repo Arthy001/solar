@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowRight, Building2, MapPin, Zap } from "lucide-react";
 import { THAI_PROVINCES } from "@/lib/provinces";
+import { SearchableSelect } from "@/components/SearchableSelect";
 
 const QUICK_TABS = [
   { id: "", label: "ทั้งหมด 1,713 ราย" },
@@ -87,18 +88,14 @@ export function HeroSearchDock() {
             <MapPin className="h-3.5 w-3.5" />
             จังหวัดที่ติดตั้ง
           </label>
-          <select
+          <SearchableSelect
             value={province}
-            onChange={(e) => setProvince(e.target.value)}
-            className="mt-1 w-full bg-transparent text-sm font-medium text-[#14171A] focus:outline-none"
-          >
-            <option value="">ทุกจังหวัด (77 จังหวัด)</option>
-            {THAI_PROVINCES.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
+            onChange={setProvince}
+            options={THAI_PROVINCES.map((p) => ({ value: p, label: p }))}
+            emptyLabel="ทุกจังหวัด (77 จังหวัด)"
+            searchPlaceholder="พิมพ์ชื่อจังหวัด..."
+            className="mt-1 text-sm font-medium text-[#14171A]"
+          />
         </div>
 
         <div className="rounded-2xl border border-[#E9E7E0] bg-white px-4 py-3">
