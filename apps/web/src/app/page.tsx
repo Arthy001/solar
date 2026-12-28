@@ -143,12 +143,13 @@ export default async function HomePage() {
               โครงการโซลาร์ภาคประชาชน • MEA / PEA 2569–2570
             </p>
             <h1 className="mt-3 text-4xl font-bold leading-[1.12] tracking-tight text-[#14171A] sm:text-5xl">
-              ราคาจริง ชัดเจน{" "}
-              <span className="mint-highlight">เลือกช่างมั่นใจ</span>
+              มาร่วมแชร์ประสบการณ์{" "}
+              <span className="mint-highlight">โซลาร์ภาคประชาชน</span>
             </h1>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-600">
-              รวบรวมข้อมูลแพ็กเกจ ราคาใบเสนอราคา เงื่อนไขไม่ต้องสำรองจ่าย 75,000 บาท
-              และรีวิวผู้รับเหมาที่ขึ้นทะเบียนกับการไฟฟ้าจริง
+              พื้นที่กลางสำหรับคนติดโซลาร์ชวนกันเล่าประสบการณ์จริง ทั้งราคาที่เจอ
+              ขั้นตอนการยื่นเรื่อง ระยะเวลารอเงินสนับสนุน 75,000 บาท
+              และการบริการของผู้รับเหมา กฟน. / กฟภ.
             </p>
 
             <div className="mt-7 grid grid-cols-2 gap-6 border-t border-[#E9E7E0] pt-5">
