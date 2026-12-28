@@ -193,6 +193,9 @@ model Submission {
   ratingInstall      Int?            // 1-5
   ratingAfterSales   Int?            // 1-5
   reviewComment      String?
+  reactionLike       Int             @default(0)
+  reactionHelpful    Int             @default(0)
+  reactionCheer      Int             @default(0)
   isPublished        Boolean         @default(true) // Admin สามารถซ่อนรายการสแปม/ไม่เหมาะสมได้
   reportCount        Int             @default(0)    // จำนวนครั้งที่ถูกแจ้งรายงานข้อมูลผิดปกติ
 

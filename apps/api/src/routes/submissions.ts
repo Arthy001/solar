@@ -46,12 +46,17 @@ export const submissionRoutes = new Elysia({ prefix: "/api/submissions" })
         where.currentStage = query.currentStage as ProjectStage;
       }
 
+      const orderBy: Prisma.SubmissionOrderByWithRelationInput[] =
+        query.sort === "popular"
+          ? [{ reactionLike: "desc" }, { reactionHelpful: "desc" }, { createdAt: "desc" }]
+          : [{ createdAt: "desc" }];
+
       const [items, total] = await Promise.all([
         prisma.submission.findMany({
           where,
           skip,
           take: limit,
-          orderBy: { createdAt: "desc" },
+          orderBy,
           select: {
             id: true,
             utility: true,
@@ -66,10 +71,15 @@ export const submissionRoutes = new Elysia({ prefix: "/api/submissions" })
             extraSiteCost: true,
             connectionType: true,
             currentStage: true,
+            inverterBrand: true,
+            panelBrand: true,
             ratingDocument: true,
             ratingInstall: true,
             ratingAfterSales: true,
             reviewComment: true,
+            reactionLike: true,
+            reactionHelpful: true,
+            reactionCheer: true,
             createdAt: true,
             updatedAt: true,
             user: {
@@ -109,6 +119,7 @@ export const submissionRoutes = new Elysia({ prefix: "/api/submissions" })
         fundingType: t.Optional(t.String()),
         systemType: t.Optional(t.String()),
         currentStage: t.Optional(t.String()),
+        sort: t.Optional(t.String()),
         page: t.Optional(t.String()),
         limit: t.Optional(t.String()),
       }),
@@ -414,6 +425,69 @@ export const submissionRoutes = new Elysia({ prefix: "/api/submissions" })
 
     return { ok: true, reportCount: updated.reportCount };
   })
+  .post(
+    "/:id/react",
+    async ({ params, body, request, set }) => {
+      const ip = getClientIp(request);
+      const rl = checkRateLimit(`sub-react:${ip}`, 40, 60_000);
+      if (!rl.allowed) {
+        set.status = 429;
+        set.headers["Retry-After"] = String(rl.retryAfterSec);
+        return { error: "กดเร็วเกินไป กรุณารอสักครู่" };
+      }
+
+      const existing = await prisma.submission.findUnique({
+        where: { id: params.id },
+        select: {
+          id: true,
+          reactionLike: true,
+          reactionHelpful: true,
+          reactionCheer: true,
+        },
+      });
+      if (!existing) {
+        set.status = 404;
+        return { error: "ไม่พบรายการ" };
+      }
+
+      const delta = body.action === "remove" ? -1 : 1;
+      const nextLike =
+        body.type === "LIKE"
+          ? Math.max(0, existing.reactionLike + delta)
+          : existing.reactionLike;
+      const nextHelpful =
+        body.type === "HELPFUL"
+          ? Math.max(0, existing.reactionHelpful + delta)
+          : existing.reactionHelpful;
+      const nextCheer =
+        body.type === "CHEER"
+          ? Math.max(0, existing.reactionCheer + delta)
+          : existing.reactionCheer;
+
+      const updated = await prisma.submission.update({
+        where: { id: params.id },
+        data: {
+          reactionLike: nextLike,
+          reactionHelpful: nextHelpful,
+          reactionCheer: nextCheer,
+        },
+        select: {
+          id: true,
+          reactionLike: true,
+          reactionHelpful: true,
+          reactionCheer: true,
+        },
+      });
+
+      return { ok: true, ...updated };
+    },
+    {
+      body: t.Object({
+        type: t.Union([t.Literal("LIKE"), t.Literal("HELPFUL"), t.Literal("CHEER")]),
+        action: t.Optional(t.Union([t.Literal("add"), t.Literal("remove")])),
+      }),
+    }
+  )
   .delete("/:id", async ({ params, request, set }) => {
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) {
