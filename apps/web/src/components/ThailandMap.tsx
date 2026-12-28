@@ -30,6 +30,7 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
   const [geo, setGeo] = useState<GeoCollection | null>(null);
   const [utilityFilter, setUtilityFilter] = useState<"ALL" | "MEA" | "PEA">("ALL");
   const [selectedProvince, setSelectedProvince] = useState<string>("กรุงเทพมหานคร");
+  const [hoveredProvince, setHoveredProvince] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [dragStart, setDragStart] = useState<{ x: number; y: number } | null>(null);
@@ -57,8 +58,8 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
     return max;
   }, [stats]);
 
-  const paths = useMemo(() => {
-    if (!geo) return [];
+  const { paths, meaCenter } = useMemo(() => {
+    if (!geo) return { paths: [], meaCenter: null as [number, number] | null };
     const projection = geoMercator().fitExtent(
       [
         [14, 14],
@@ -67,36 +68,77 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
       geo as unknown as Parameters<ReturnType<typeof geoMercator>["fitExtent"]>[1]
     );
     const pathGen = geoPath().projection(projection);
-    return geo.features.map((f) => {
+
+    let meaSumX = 0;
+    let meaSumY = 0;
+    let meaCount = 0;
+
+    const computedPaths = geo.features.map((f) => {
       const enName = f.properties.name;
       const thName = EN_TO_TH_PROVINCE[enName] ?? enName;
+      const isMea = MEA_PROVINCES.includes(thName);
+      if (isMea) {
+        const [cx, cy] = pathGen.centroid(f as unknown as GeoPermissibleObjects);
+        if (!Number.isNaN(cx) && !Number.isNaN(cy)) {
+          meaSumX += cx;
+          meaSumY += cy;
+          meaCount += 1;
+        }
+      }
       return {
         enName,
         thName,
-        isMea: MEA_PROVINCES.includes(thName),
+        isMea,
         d: pathGen(f as unknown as GeoPermissibleObjects) ?? "",
       };
     });
+
+    const center: [number, number] | null =
+      meaCount > 0 ? [meaSumX / meaCount, meaSumY / meaCount] : null;
+
+    return { paths: computedPaths, meaCenter: center };
   }, [geo]);
 
   const activeStat = statByProvince.get(selectedProvince) ?? null;
   const activeIsMea = MEA_PROVINCES.includes(selectedProvince);
+  const hoveredStat = hoveredProvince ? statByProvince.get(hoveredProvince) ?? null : null;
 
   function getFill(thName: string, isMea: boolean): string {
     const dimmed =
       (utilityFilter === "MEA" && !isMea) ||
       (utilityFilter === "PEA" && isMea);
     if (dimmed) return "#12171C";
-    if (thName === selectedProvince) return "#14B8A6";
+    if (thName === selectedProvince) return "#F59E0B";
 
     const st = statByProvince.get(thName);
     const count = st?.submissionCount ?? 0;
-    if (count === 0) return "#1C242B";
+    if (count === 0) return "#182027";
     const ratio = count / maxSubmissions;
-    if (ratio >= 0.5) return "#0F766E";
-    if (ratio >= 0.2) return "#115E59";
-    if (ratio >= 0.08) return "#164E4A";
-    return "#1A3438";
+    if (ratio >= 0.5) return "#14B8A6";
+    if (ratio >= 0.2) return "#0D9488";
+    if (ratio >= 0.08) return "#0F766E";
+    return "#134E4A";
+  }
+
+  function handleFilterSwitch(next: "ALL" | "MEA" | "PEA") {
+    setUtilityFilter(next);
+    if (next === "MEA") {
+      setSelectedProvince("กรุงเทพมหานคร");
+      if (meaCenter) {
+        const targetZoom = 4.5;
+        setZoom(targetZoom);
+        setPan({
+          x: -targetZoom * (meaCenter[0] - 180),
+          y: -targetZoom * (meaCenter[1] - 290),
+        });
+      }
+    } else {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      if (next === "PEA" && MEA_PROVINCES.includes(selectedProvince)) {
+        setSelectedProvince("เชียงใหม่");
+      }
+    }
   }
 
   return (
@@ -104,6 +146,19 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
       <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
         {/* Left: Full-height Interactive Thailand Map */}
         <div className="relative flex flex-col items-center lg:col-span-7">
+          {/* Hover Floating Pill (doesn't overwrite locked card) */}
+          {hoveredProvince && (
+            <div className="pointer-events-none absolute top-3 left-3 z-10 rounded-full border border-[#2D3842] bg-[#131A20]/95 px-3 py-1.5 text-[11px] text-white shadow-sm backdrop-blur-xs">
+              <span className="font-semibold">{hoveredProvince}</span>
+              <span className="mx-1.5 text-slate-500">•</span>
+              <span className="tabular-nums text-emerald-300">
+                {hoveredStat?.submissionCount ?? 0} เคส
+              </span>
+              <span className="ml-1.5 text-slate-400">(คลิกเพื่อล็อกดู)</span>
+            </div>
+          )}
+
+          {/* Zoom Controls */}
           <div className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded-full border border-[#232D36] bg-[#131A20]/90 p-1 text-xs text-slate-300 backdrop-blur-xs">
             <button
               type="button"
@@ -175,22 +230,41 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
                 setPan({ x: e.clientX - dragStart.x, y: e.clientY - dragStart.y });
               }}
               onPointerUp={() => setDragStart(null)}
-              onPointerLeave={() => setDragStart(null)}
+              onPointerLeave={() => {
+                setDragStart(null);
+                setHoveredProvince(null);
+              }}
             >
               <g
+                className={dragStart ? "" : "transition-transform duration-300 ease-out"}
                 transform={`translate(${180 + pan.x}, ${290 + pan.y}) scale(${zoom}) translate(-180, -290)`}
               >
                 {paths.map((p) => {
                   const isSelected = p.thName === selectedProvince;
+                  const isHovered = p.thName === hoveredProvince;
                   return (
                     <path
                       key={p.enName}
                       d={p.d}
                       fill={getFill(p.thName, p.isMea)}
-                      stroke={isSelected ? "#5EEAD4" : "#2D3842"}
-                      strokeWidth={(isSelected ? 1.5 : 0.7) / Math.sqrt(zoom)}
+                      stroke={
+                        isSelected
+                          ? "#FEF3C7"
+                          : isHovered
+                            ? "#5EEAD4"
+                            : "#2D3842"
+                      }
+                      strokeWidth={
+                        (isSelected ? 1.8 : isHovered ? 1.3 : 0.7) /
+                        Math.sqrt(zoom)
+                      }
                       className="cursor-pointer transition-colors duration-150"
-                      onMouseEnter={() => setSelectedProvince(p.thName)}
+                      onMouseEnter={() => setHoveredProvince(p.thName)}
+                      onMouseLeave={() =>
+                        setHoveredProvince((curr) =>
+                          curr === p.thName ? null : curr
+                        )
+                      }
                       onClick={() => setSelectedProvince(p.thName)}
                     />
                   );
@@ -199,19 +273,21 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
             </svg>
           )}
 
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-400">
+          {/* Heatmap Scale Legend */}
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-5 text-[11px] text-slate-400">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-xs bg-[#14B8A6]" />
+              <span className="h-2.5 w-2.5 rounded-xs bg-[#F59E0B]" />
               จังหวัดที่เลือก
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-xs bg-[#115E59]" />
-              มีข้อมูลสำรวจแล้ว
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-xs bg-[#1C242B] ring-1 ring-[#2D3842]" />
-              รอข้อมูลเพิ่มเติม
-            </span>
+            <div className="inline-flex items-center gap-1.5">
+              <span>น้อย</span>
+              <span className="h-2.5 w-3 rounded-xs bg-[#182027] ring-1 ring-[#2D3842]" title="0 เคส" />
+              <span className="h-2.5 w-3 rounded-xs bg-[#134E4A]" />
+              <span className="h-2.5 w-3 rounded-xs bg-[#0F766E]" />
+              <span className="h-2.5 w-3 rounded-xs bg-[#0D9488]" />
+              <span className="h-2.5 w-3 rounded-xs bg-[#14B8A6]" />
+              <span>มาก</span>
+            </div>
           </div>
         </div>
 
@@ -223,10 +299,12 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
             </p>
             <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
               เช็กความเคลื่อนไหว{" "}
-              <span className="mint-highlight-dark">ครบทั้ง 77 จังหวัด</span>
+              <span className="mint-highlight-dark whitespace-nowrap">
+                ครบทั้ง 77 จังหวัด
+              </span>
             </h2>
             <p className="mt-2 text-xs leading-relaxed text-slate-400">
-              ชี้หรือคลิกที่จังหวัดบนแผนที่เพื่อดูยอดข้อมูลสำรวจจริงและรายชื่อผู้รับเหมาในพื้นที่
+              ชี้เพื่อดูยอดสรุป และคลิกที่จังหวัดเพื่อล็อกดูรายละเอียดผู้รับเหมาในพื้นที่
             </p>
 
             <div className="mt-4 inline-flex flex-wrap gap-1.5 rounded-full bg-[#141B22] p-1 text-xs">
@@ -238,14 +316,9 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => {
-                    const next = tab.id as "ALL" | "MEA" | "PEA";
-                    setUtilityFilter(next);
-                    if (next === "MEA") setSelectedProvince("กรุงเทพมหานคร");
-                    if (next === "PEA" && MEA_PROVINCES.includes(selectedProvince)) {
-                      setSelectedProvince("เชียงใหม่");
-                    }
-                  }}
+                  onClick={() =>
+                    handleFilterSwitch(tab.id as "ALL" | "MEA" | "PEA")
+                  }
                   className={`rounded-full px-3 py-1.5 font-medium transition-colors ${
                     utilityFilter === tab.id
                       ? "bg-[#0D8A72] text-white"
