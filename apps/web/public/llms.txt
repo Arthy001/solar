@@ -26,6 +26,7 @@ URL: https://solar.primenexttech.solutions
 
 ## Main Public Pages
 - / : National 77-province interactive dashboard, funding type stats, deadlines, and top-rated vendors.
+- /feed : Public community experience feed with real installation prices, inverter/panel brands, reviews, and reactions across 77 provinces.
 - /vendors : Searchable directory of 1,713 registered MEA & PEA solar installers.
 - /vendors/{vendorCode} : Individual installer pricing averages, extra site cost averages, and verified-user masked reviews.
 - /terms : Terms of use and independent platform disclaimer.

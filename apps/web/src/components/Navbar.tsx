@@ -10,7 +10,6 @@ const navItems = [
   { href: "/", label: "ภาพรวม" },
   { href: "/feed", label: "ฟีดประสบการณ์" },
   { href: "/vendors", label: "ผู้รับเหมา" },
-  { href: "/submit", label: "แชร์ข้อมูล" },
   { href: "/my-submissions", label: "รายการของฉัน" },
 ];
 

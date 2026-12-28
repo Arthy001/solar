@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { Pencil, X } from "lucide-react";
 import { API_URL } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import {
+  FUNDING_LABELS,
   FUNDING_SHORT_LABELS,
   STAGE_LABELS,
   STAGE_ORDER,
+  SYSTEM_TYPE_LABELS,
   formatBaht,
 } from "@/lib/constants";
 
@@ -16,8 +19,16 @@ interface MySubmission {
   utility: "MEA" | "PEA";
   province: string;
   solarSizeKwp: number | null;
+  systemType: string | null;
   fundingType: string | null;
   quotedPrice: number | null;
+  extraSiteCost: number | null;
+  inverterBrand: string | null;
+  panelBrand: string | null;
+  ratingDocument: number | null;
+  ratingInstall: number | null;
+  ratingAfterSales: number | null;
+  reviewComment: string | null;
   currentStage: string;
   vendor: {
     vendorCode: string;
@@ -32,6 +43,20 @@ interface MySubmission {
   }[];
 }
 
+interface EditDraft {
+  solarSizeKwp: string;
+  systemType: string;
+  fundingType: string;
+  quotedPrice: string;
+  extraSiteCost: string;
+  inverterBrand: string;
+  panelBrand: string;
+  ratingDocument: string;
+  ratingInstall: string;
+  ratingAfterSales: string;
+  reviewComment: string;
+}
+
 export default function MySubmissionsPage() {
   const { data: session, isPending } = authClient.useSession();
   const [items, setItems] = useState<MySubmission[]>([]);
@@ -40,6 +65,10 @@ export default function MySubmissionsPage() {
   const [noteEdits, setNoteEdits] = useState<Record<string, string>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<EditDraft | null>(null);
+  const [savingDetail, setSavingDetail] = useState(false);
 
   const loadMine = useCallback(async () => {
     setLoading(true);
@@ -63,6 +92,61 @@ export default function MySubmissionsPage() {
       setLoading(false);
     }
   }, [session?.user, isPending, loadMine]);
+
+  function openEdit(sub: MySubmission) {
+    if (editingId === sub.id) {
+      setEditingId(null);
+      setDraft(null);
+      return;
+    }
+    setEditingId(sub.id);
+    setDraft({
+      solarSizeKwp: sub.solarSizeKwp !== null ? String(sub.solarSizeKwp) : "",
+      systemType: sub.systemType ?? "ON_GRID",
+      fundingType: sub.fundingType ?? "NO_LOAN_DIRECT_VENDOR",
+      quotedPrice: sub.quotedPrice !== null ? String(sub.quotedPrice) : "",
+      extraSiteCost: sub.extraSiteCost !== null ? String(sub.extraSiteCost) : "0",
+      inverterBrand: sub.inverterBrand ?? "",
+      panelBrand: sub.panelBrand ?? "",
+      ratingDocument: sub.ratingDocument !== null ? String(sub.ratingDocument) : "",
+      ratingInstall: sub.ratingInstall !== null ? String(sub.ratingInstall) : "",
+      ratingAfterSales: sub.ratingAfterSales !== null ? String(sub.ratingAfterSales) : "",
+      reviewComment: sub.reviewComment ?? "",
+    });
+  }
+
+  async function handleSaveDetail(e: React.FormEvent, id: string) {
+    e.preventDefault();
+    if (!draft) return;
+    setSavingDetail(true);
+    try {
+      const res = await fetch(`${API_URL}/api/submissions/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          solarSizeKwp: draft.solarSizeKwp ? Number(draft.solarSizeKwp) : null,
+          systemType: draft.systemType || null,
+          fundingType: draft.fundingType || null,
+          quotedPrice: draft.quotedPrice ? Number(draft.quotedPrice) : null,
+          extraSiteCost: draft.extraSiteCost ? Number(draft.extraSiteCost) : 0,
+          inverterBrand: draft.inverterBrand.trim() || null,
+          panelBrand: draft.panelBrand.trim() || null,
+          ratingDocument: draft.ratingDocument ? Number(draft.ratingDocument) : null,
+          ratingInstall: draft.ratingInstall ? Number(draft.ratingInstall) : null,
+          ratingAfterSales: draft.ratingAfterSales ? Number(draft.ratingAfterSales) : null,
+          reviewComment: draft.reviewComment.trim() || null,
+        }),
+      });
+      if (res.ok) {
+        setEditingId(null);
+        setDraft(null);
+        await loadMine();
+      }
+    } finally {
+      setSavingDetail(false);
+    }
+  }
 
   async function handleUpdateStage(sub: MySubmission) {
     const nextStage = stageEdits[sub.id] ?? sub.currentStage;
@@ -136,7 +220,7 @@ export default function MySubmissionsPage() {
         <div>
           <h1 className="text-2xl font-bold text-[#14171A]">รายการของฉัน</h1>
           <p className="mt-1 text-xs text-slate-500">
-            อัปเดตสถานะความคืบหน้าโครงการของคุณได้ตลอดเวลา
+            แก้ไขรายละเอียด ราคา สเปกอุปกรณ์ รีวิว และอัปเดตสถานะโครงการของคุณได้ตลอดเวลา
           </p>
         </div>
         <Link
@@ -163,7 +247,7 @@ export default function MySubmissionsPage() {
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
                         sub.utility === "MEA"
@@ -207,10 +291,27 @@ export default function MySubmissionsPage() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-[#EAF8F2] px-3 py-1 text-[11px] font-semibold text-[#0D8A72]">
                     {STAGE_LABELS[sub.currentStage] || sub.currentStage}
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => openEdit(sub)}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#E2DFD5] bg-white px-2.5 py-1 text-[11px] font-medium text-[#14171A] hover:border-[#0D8A72] hover:text-[#0D8A72]"
+                  >
+                    {editingId === sub.id ? (
+                      <>
+                        <X className="h-3 w-3" />
+                        ปิดแก้ไข
+                      </>
+                    ) : (
+                      <>
+                        <Pencil className="h-3 w-3" />
+                        แก้ไขข้อมูล
+                      </>
+                    )}
+                  </button>
                   <button
                     type="button"
                     disabled={deletingId === sub.id}
@@ -221,6 +322,190 @@ export default function MySubmissionsPage() {
                   </button>
                 </div>
               </div>
+
+              {/* Full Detail Edit Form */}
+              {editingId === sub.id && draft && (
+                <form
+                  onSubmit={(e) => handleSaveDetail(e, sub.id)}
+                  className="mt-4 space-y-3 rounded-2xl border border-[#EAE7DE] bg-[#FAF9F5] p-4"
+                >
+                  <p className="font-bold text-[#14171A]">แก้ไขรายละเอียดข้อมูล</p>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">
+                        ขนาดติดตั้ง (kWp)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={draft.solarSizeKwp}
+                        onChange={(e) =>
+                          setDraft({ ...draft, solarSizeKwp: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-[#E2DFD5] bg-white px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">
+                        ราคาใบเสนอราคา (บาท)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={draft.quotedPrice}
+                        onChange={(e) =>
+                          setDraft({ ...draft, quotedPrice: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-[#E2DFD5] bg-white px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">
+                        ค่าหน้างานเพิ่ม (บาท)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={draft.extraSiteCost}
+                        onChange={(e) =>
+                          setDraft({ ...draft, extraSiteCost: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-[#E2DFD5] bg-white px-3 py-2"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">
+                        ประเภทระบบ
+                      </label>
+                      <select
+                        value={draft.systemType}
+                        onChange={(e) =>
+                          setDraft({ ...draft, systemType: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-[#E2DFD5] bg-white px-3 py-2"
+                      >
+                        {Object.entries(SYSTEM_TYPE_LABELS).map(([k, label]) => (
+                          <option key={k} value={k}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">
+                        รูปแบบการเงิน
+                      </label>
+                      <select
+                        value={draft.fundingType}
+                        onChange={(e) =>
+                          setDraft({ ...draft, fundingType: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-[#E2DFD5] bg-white px-3 py-2"
+                      >
+                        {Object.entries(FUNDING_LABELS).map(([k, label]) => (
+                          <option key={k} value={k}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">
+                        ยี่ห้อ Inverter
+                      </label>
+                      <input
+                        type="text"
+                        value={draft.inverterBrand}
+                        onChange={(e) =>
+                          setDraft({ ...draft, inverterBrand: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-[#E2DFD5] bg-white px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">
+                        ยี่ห้อแผงโซลาร์
+                      </label>
+                      <input
+                        type="text"
+                        value={draft.panelBrand}
+                        onChange={(e) =>
+                          setDraft({ ...draft, panelBrand: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-[#E2DFD5] bg-white px-3 py-2"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { key: "ratingDocument", label: "เดินเอกสาร" },
+                      { key: "ratingInstall", label: "งานติดตั้ง" },
+                      { key: "ratingAfterSales", label: "หลังการขาย" },
+                    ].map((r) => (
+                      <div key={r.key}>
+                        <label className="mb-1 block font-medium text-slate-600">
+                          {r.label}
+                        </label>
+                        <select
+                          value={draft[r.key as keyof EditDraft]}
+                          onChange={(e) =>
+                            setDraft({ ...draft, [r.key]: e.target.value })
+                          }
+                          className="w-full rounded-xl border border-[#E2DFD5] bg-white px-2.5 py-2"
+                        >
+                          <option value="">ไม่ระบุ</option>
+                          {[5, 4, 3, 2, 1].map((n) => (
+                            <option key={n} value={n}>
+                              {n} ดาว
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block font-medium text-slate-600">
+                      ความคิดเห็น / รีวิว
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={draft.reviewComment}
+                      onChange={(e) =>
+                        setDraft({ ...draft, reviewComment: e.target.value })
+                      }
+                      className="w-full rounded-xl border border-[#E2DFD5] bg-white px-3 py-2"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingId(null);
+                        setDraft(null);
+                      }}
+                      className="rounded-full border border-[#E2DFD5] bg-white px-4 py-1.5 font-medium text-slate-600"
+                    >
+                      ยกเลิก
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={savingDetail}
+                      className="rounded-full bg-[#0D8A72] px-5 py-1.5 font-semibold text-white hover:bg-[#0A735F] disabled:opacity-50"
+                    >
+                      {savingDetail ? "กำลังบันทึก..." : "บันทึกการแก้ไข"}
+                    </button>
+                  </div>
+                </form>
+              )}
 
               <div className="mt-4 flex flex-col gap-2 border-t border-[#F2EFE8] pt-3.5 sm:flex-row sm:items-center">
                 <select
@@ -255,7 +540,7 @@ export default function MySubmissionsPage() {
                   type="button"
                   disabled={savingId === sub.id}
                   onClick={() => handleUpdateStage(sub)}
-                  className="rounded-full bg-[#0D8A72] px-4 py-2 font-semibold text-white hover:bg-[#0A735F] disabled:opacity-50"
+                  className="rounded-full bg-[#14171A] px-4 py-2 font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
                 >
                   {savingId === sub.id ? "กำลังบันทึก..." : "อัปเดตสถานะ"}
                 </button>
