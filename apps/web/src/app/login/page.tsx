@@ -6,18 +6,32 @@ import { authClient } from "@/lib/auth-client";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setInfo(null);
     setLoading(true);
     try {
+      if (mode === "forgot") {
+        const res = await authClient.requestPasswordReset({
+          email,
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (res.error) {
+          setError(res.error.message || "ไม่สามารถส่งอีเมลรีเซ็ตรหัสผ่านได้");
+          return;
+        }
+        setInfo("ส่งลิงก์รีเซ็ตรหัสผ่านไปที่อีเมลของคุณแล้ว (กรุณาเช็ก Inbox หรือ Spam)");
+        return;
+      }
       if (mode === "login") {
         const res = await authClient.signIn.email({ email, password });
         if (res.error) {
@@ -89,15 +103,26 @@ export default function LoginPage() {
         </div>
 
         <h1 className="mt-5 text-xl font-bold text-[#14171A]">
-          {mode === "login" ? "เข้าสู่ระบบ" : "สร้างบัญชีผู้ใช้"}
+          {mode === "login"
+            ? "เข้าสู่ระบบ"
+            : mode === "register"
+              ? "สร้างบัญชีผู้ใช้"
+              : "ลืมรหัสผ่าน"}
         </h1>
         <p className="mt-1 text-xs text-slate-500">
-          เพื่อบันทึกข้อมูลแพ็กเกจ ราคา และติดตามอัปเดตสถานะโครงการของคุณ
+          {mode === "forgot"
+            ? "กรอกอีเมลที่สมัครไว้ เพื่อรับลิงก์ตั้งรหัสผ่านใหม่"
+            : "เพื่อบันทึกข้อมูลแพ็กเกจ ราคา และติดตามอัปเดตสถานะโครงการของคุณ"}
         </p>
 
         {error && (
           <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
             {error}
+          </div>
+        )}
+        {info && (
+          <div className="mt-4 rounded-2xl border border-emerald-200 bg-[#EAF8F2] px-3.5 py-2.5 text-xs text-[#0D8A72]">
+            {info}
           </div>
         )}
 
@@ -163,19 +188,36 @@ export default function LoginPage() {
             />
           </div>
 
-          <div>
-            <label className="mb-1 block font-medium text-slate-700">
-              รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)
-            </label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-[#E2DFD5] px-3.5 py-2.5 focus:border-[#0D8A72] focus:outline-none"
-            />
-          </div>
+          {mode !== "forgot" && (
+            <div>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="font-medium text-slate-700">
+                  รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)
+                </label>
+                {mode === "login" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("forgot");
+                      setError(null);
+                      setInfo(null);
+                    }}
+                    className="text-[11px] font-medium text-[#0D8A72] hover:underline"
+                  >
+                    ลืมรหัสผ่าน?
+                  </button>
+                )}
+              </div>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full rounded-xl border border-[#E2DFD5] px-3.5 py-2.5 focus:border-[#0D8A72] focus:outline-none"
+              />
+            </div>
+          )}
 
           <button
             type="submit"
@@ -186,7 +228,9 @@ export default function LoginPage() {
               ? "กำลังดำเนินการ..."
               : mode === "login"
                 ? "เข้าสู่ระบบ"
-                : "สมัครสมาชิก"}
+                : mode === "register"
+                  ? "สมัครสมาชิก"
+                  : "ส่งลิงก์รีเซ็ตรหัสผ่าน"}
           </button>
         </form>
       </div>

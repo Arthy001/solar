@@ -37,6 +37,8 @@ services:
       CORS_ORIGIN: ${CORS_ORIGIN:-https://solar.primenexttech.solutions}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM: ${RESEND_FROM:-SolarTracker <onboarding@resend.dev>}
 
   web:
     build:
