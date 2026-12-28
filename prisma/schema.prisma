@@ -1,0 +1,223 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- ENUMS ----------
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum UtilityProvider {
+  MEA
+  PEA
+}
+
+enum VendorSize {
+  S
+  M
+  L
+  XL
+}
+
+enum SolarSystemType {
+  ON_GRID
+  HYBRID_NO_BATTERY
+  HYBRID_WITH_BATTERY
+  MICRO_INVERTER
+}
+
+enum FundingType {
+  NO_LOAN_DIRECT_VENDOR // ไม่กู้ 3-4.99 kWp (รัฐจ่ายตรงผู้รับเหมา)
+  NO_LOAN_PROMPTPAY     // ไม่กู้ 5-10 kWp (รัฐโอนคืนพร้อมเพย์)
+  BANK_LOAN             // กู้ธนาคาร 3-10 kWp (รัฐจ่ายให้ธนาคาร)
+  VENDOR_ADVANCE        // ผู้รับเหมาสำรองให้ก่อน
+}
+
+enum ConnectionType {
+  PARALLEL_ONLY     // ขนานไฟอย่างเดียว (535.-)
+  PARALLEL_AND_SELL // ขนานไฟ + ขายไฟคืน (2,140.-)
+}
+
+enum ProjectStage {
+  REGISTERED
+  RIGHT_APPROVED
+  CONTRACT_SIGNED
+  INSTALLED
+  GRID_SUBMITTED
+  COD_COMPLETED
+  SUBSIDY_RECEIVED
+  CANCELLED
+}
+
+// ---------- AUTH MODELS (Better-Auth) ----------
+model User {
+  id            String       @id @default(cuid())
+  name          String       // ชื่อที่ใช้แสดงผล (Display Name)
+  email         String       @unique
+  emailVerified Boolean      @default(false)
+  image         String?
+  role          UserRole     @default(USER)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  sessions      Session[]
+  accounts      Account[]
+  submissions   Submission[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?   // Better-Auth เก็บ Password Hash (Email/Password) ไว้ที่นี่
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String    @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime? @default(now())
+  updatedAt  DateTime? @updatedAt
+
+  @@index([identifier])
+}
+
+// ---------- DOMAIN MODELS ----------
+model Vendor {
+  id             String          @id @default(cuid())
+  vendorCode     String          @unique // เช่น MEA-00665 หรือ PEA-00002
+  rawCode        String          // เลขทะเบียนเดิม เช่น 00665, 00002
+  utility        UtilityProvider
+  nameTh         String
+  nameEn         String?
+  taxId          String?         // เลขนิติบุคคล 13 หลัก (ตัดขีดออกแล้วเพื่อเชื่อมโยง MEA/PEA)
+  size           VendorSize?
+  province       String?         // จังหวัดที่ตั้งสำนักงาน
+  address        String?
+  provinces      String[]        // พื้นที่ให้บริการ
+  phone          String?
+  email          String?
+  contactName    String?
+  website        String?
+  installSizes   String[]        // ขนาดติดตั้งที่รับ (เช่น ["3 kW", "5 kW"] จาก MEA)
+  selectionCount Int?            // ยอดอ้างอิงจาก PEA Directory
+  isActive       Boolean         @default(true)
+  updatedAt      DateTime        @updatedAt
+
+  submissions    Submission[]
+
+  @@index([utility, size])
+  @@index([rawCode])
+  @@index([taxId])
+  @@index([nameTh])
+}
+
+model Submission {
+  id                 String          @id @default(cuid())
+  userId             String
+  vendorId           String?         // null ได้กรณีลงทะเบียนแล้วแต่ยังไม่ได้เลือกเจ้า
+
+  // พื้นที่และบ้าน
+  utility            UtilityProvider
+  province           String
+  district           String?
+  monthlyBillBefore  Int?            // ค่าไฟเฉลี่ยก่อนติด (บาท)
+  phaseType          Int             @default(1) // 1 หรือ 3 เฟส
+  meterSize          String?         // เช่น 15(45), 30(100)
+  roofType           String?         // เมทัลชีท / ซีแพค / ลอนคู่ / ดาดฟ้า
+
+  // ระบบและอุปกรณ์
+  systemType         SolarSystemType?
+  solarSizeKwp       Float?          // 3.0 - 10.0 kWp
+  inverterBrand      String?
+  inverterModel      String?
+  inverterSizeKw     Float?
+  panelBrand         String?
+  panelWatt          Int?
+  panelCount         Int?
+  batterySizeKwh     Float?          @default(0)
+
+  // การเงินและเงื่อนไขโครงการรัฐ
+  fundingType        FundingType?
+  bankName           String?         // กรณีกู้ธนาคาร
+  quotedPrice        Int?            // ราคาใบเสนอราคาสุทธิ (บาท)
+  extraSiteCost      Int?            @default(0) // ค่าใช้จ่ายหน้างานเพิ่มเติม
+  utilityFee         Int?            // ค่าธรรมเนียมการไฟฟ้า (535 / 2140)
+  connectionType     ConnectionType?
+  subsidyReceivedAmt Int?            // ยอดเงินสนับสนุนที่ได้รับจริง (สูงสุด 75000)
+
+  // สถานะปัจจุบัน & ไทม์ไลน์ (เก็บในตารางเดียวเพื่อ Query Dashboard เร็ว)
+  currentStage       ProjectStage    @default(REGISTERED)
+  registeredAt       DateTime?
+  approvedAt         DateTime?
+  installedAt        DateTime?
+  gridSubmittedAt    DateTime?
+  codCompletedAt     DateTime?
+  subsidyReceivedAt  DateTime?
+
+  // รีวิว & การกลั่นกรอง (Moderation)
+  ratingDocument     Int?            // 1-5
+  ratingInstall      Int?            // 1-5
+  ratingAfterSales   Int?            // 1-5
+  reviewComment      String?
+  isPublished        Boolean         @default(true) // Admin สามารถซ่อนรายการสแปม/ไม่เหมาะสมได้
+  reportCount        Int             @default(0)    // จำนวนครั้งที่ถูกแจ้งรายงานข้อมูลผิดปกติ
+
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vendor             Vendor?         @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  stageLogs          StageLog[]
+
+  @@index([utility, province])
+  @@index([vendorId, currentStage])
+  @@index([fundingType])
+  @@index([solarSizeKwp])
+  @@index([isPublished])
+}
+
+model StageLog {
+  id           String       @id @default(cuid())
+  submissionId String
+  stage        ProjectStage
+  note         String?
+  changedAt    DateTime     @default(now())
+
+  submission   Submission   @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@index([submissionId])
+}

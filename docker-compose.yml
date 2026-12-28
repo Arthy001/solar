@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: solar-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: solarpassword
+      POSTGRES_DB: solar_tracker
+    ports:
+      - "${DB_PORT:-5440}:5432"
+    volumes:
+      - solar_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d solar_tracker"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  solar_pgdata:

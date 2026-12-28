@@ -1,0 +1,25 @@
+{
+  "name": "solar-people-tracker",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "db:generate": "bunx prisma generate --schema=prisma/schema.prisma",
+    "db:push": "bunx prisma db push --schema=prisma/schema.prisma",
+    "db:migrate": "bunx prisma migrate dev --schema=prisma/schema.prisma",
+    "db:seed": "bun run prisma/seed.ts",
+    "db:seed-demo": "bun run prisma/seed-demo.ts",
+    "db:setup": "bun run db:generate && bun run db:push && bun run db:seed",
+    "db:studio": "bunx prisma studio --schema=prisma/schema.prisma",
+    "scrape:vendors": "bun run scripts/scrape-vendors.ts"
+  },
+  "devDependencies": {
+    "prisma": "^6.19.0",
+    "@types/bun": "latest",
+    "typescript": "^5.8.0"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.0"
+  }
+}
