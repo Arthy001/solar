@@ -97,11 +97,18 @@ function SubmitFormContent() {
   const [solarSizeKwp, setSolarSizeKwp] = useState("");
   const [systemType, setSystemType] = useState("ON_GRID");
   const [connectionType, setConnectionType] = useState("PARALLEL_AND_SELL");
+  const [phaseType, setPhaseType] = useState("1");
+  const [roofType, setRoofType] = useState("");
+  const [monthlyBillBefore, setMonthlyBillBefore] = useState("");
   const [quotedPrice, setQuotedPrice] = useState("");
   const [extraSiteCost, setExtraSiteCost] = useState("");
   const [bankName, setBankName] = useState("");
   const [inverterBrand, setInverterBrand] = useState("");
+  const [inverterModel, setInverterModel] = useState("");
   const [panelBrand, setPanelBrand] = useState("");
+  const [panelWatt, setPanelWatt] = useState("");
+  const [panelCount, setPanelCount] = useState("");
+  const [batterySizeKwh, setBatterySizeKwh] = useState("");
   const [ratingDocument, setRatingDocument] = useState<number | null>(null);
   const [ratingInstall, setRatingInstall] = useState<number | null>(null);
   const [ratingAfterSales, setRatingAfterSales] = useState<number | null>(null);
@@ -174,11 +181,18 @@ function SubmitFormContent() {
           solarSizeKwp: solarSizeKwp ? Number(solarSizeKwp) : null,
           systemType: systemType || null,
           connectionType: connectionType || null,
+          phaseType: Number(phaseType) || 1,
+          roofType: roofType.trim() || null,
+          monthlyBillBefore: monthlyBillBefore ? Number(monthlyBillBefore) : null,
           quotedPrice: quotedPrice ? Number(quotedPrice) : null,
           extraSiteCost: extraSiteCost ? Number(extraSiteCost) : 0,
           bankName: bankName.trim() || null,
           inverterBrand: inverterBrand.trim() || null,
+          inverterModel: inverterModel.trim() || null,
           panelBrand: panelBrand.trim() || null,
+          panelWatt: panelWatt ? Number(panelWatt) : null,
+          panelCount: panelCount ? Number(panelCount) : null,
+          batterySizeKwh: batterySizeKwh ? Number(batterySizeKwh) : 0,
           ratingDocument,
           ratingInstall,
           ratingAfterSales,
@@ -582,7 +596,7 @@ function SubmitFormContent() {
                 </select>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block font-medium text-slate-700">
                     ยี่ห้อ Inverter
@@ -603,6 +617,21 @@ function SubmitFormContent() {
                 </div>
                 <div>
                   <label className="mb-1.5 block font-medium text-slate-700">
+                    รุ่น Inverter (ไม่บังคับ)
+                  </label>
+                  <input
+                    type="text"
+                    value={inverterModel}
+                    onChange={(e) => setInverterModel(e.target.value)}
+                    placeholder="เช่น SUN2000-5KTL"
+                    className="w-full rounded-xl border border-[#E2DFD5] px-3.5 py-2.5"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1.5 block font-medium text-slate-700">
                     ยี่ห้อแผงโซลาร์
                   </label>
                   <input
@@ -618,6 +647,99 @@ function SubmitFormContent() {
                       <option key={b} value={b} />
                     ))}
                   </datalist>
+                </div>
+                <div>
+                  <label className="mb-1.5 block font-medium text-slate-700">
+                    จำนวนแผง (แผ่น)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={50}
+                    inputMode="numeric"
+                    value={panelCount}
+                    onChange={(e) => setPanelCount(e.target.value)}
+                    placeholder="เช่น 8 หรือ 10"
+                    className="w-full rounded-xl border border-[#E2DFD5] px-3.5 py-2.5"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block font-medium text-slate-700">
+                    วัตต์ต่อแผง (W)
+                  </label>
+                  <input
+                    type="number"
+                    min={100}
+                    max={1000}
+                    inputMode="numeric"
+                    value={panelWatt}
+                    onChange={(e) => setPanelWatt(e.target.value)}
+                    placeholder="เช่น 550 หรือ 585"
+                    className="w-full rounded-xl border border-[#E2DFD5] px-3.5 py-2.5"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1.5 block font-medium text-slate-700">
+                    ระบบไฟฟ้าบ้าน
+                  </label>
+                  <select
+                    value={phaseType}
+                    onChange={(e) => setPhaseType(e.target.value)}
+                    className="w-full rounded-xl border border-[#E2DFD5] bg-white px-3.5 py-2.5"
+                  >
+                    <option value="1">1 เฟส</option>
+                    <option value="3">3 เฟส</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1.5 block font-medium text-slate-700">
+                    ประเภทหลังคา
+                  </label>
+                  <input
+                    type="text"
+                    list="roof-types"
+                    value={roofType}
+                    onChange={(e) => setRoofType(e.target.value)}
+                    placeholder="เมทัลชีท / ซีแพค"
+                    className="w-full rounded-xl border border-[#E2DFD5] px-3.5 py-2.5"
+                  />
+                  <datalist id="roof-types">
+                    <option value="เมทัลชีท" />
+                    <option value="ซีแพค (กระเบื้องคอนกรีต)" />
+                    <option value="ลอนคู่" />
+                    <option value="ดาดฟ้าคอนกรีต" />
+                  </datalist>
+                </div>
+                <div>
+                  <label className="mb-1.5 block font-medium text-slate-700">
+                    {systemType === "HYBRID_WITH_BATTERY"
+                      ? "ขนาดแบต (kWh)"
+                      : "ค่าไฟก่อนติด (บ./เดือน)"}
+                  </label>
+                  {systemType === "HYBRID_WITH_BATTERY" ? (
+                    <input
+                      type="number"
+                      step="0.5"
+                      min={0}
+                      value={batterySizeKwh}
+                      onChange={(e) => setBatterySizeKwh(e.target.value)}
+                      placeholder="เช่น 5 หรือ 10"
+                      className="w-full rounded-xl border border-[#E2DFD5] px-3.5 py-2.5"
+                    />
+                  ) : (
+                    <input
+                      type="number"
+                      min={0}
+                      inputMode="numeric"
+                      value={monthlyBillBefore}
+                      onChange={(e) => setMonthlyBillBefore(e.target.value)}
+                      placeholder="เช่น 4500"
+                      className="w-full rounded-xl border border-[#E2DFD5] px-3.5 py-2.5"
+                    />
+                  )}
                 </div>
               </div>
 

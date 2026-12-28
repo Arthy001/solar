@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ThumbsUp, Lightbulb, PartyPopper, Star } from "lucide-react";
 import { API_URL } from "@/lib/api";
 import {
+  CONNECTION_LABELS,
   FUNDING_SHORT_LABELS,
   STAGE_LABELS,
   STAGE_ORDER,
@@ -22,14 +23,27 @@ interface FeedItem {
   authorName: string;
   utility: "MEA" | "PEA";
   province: string;
+  district: string | null;
+  monthlyBillBefore: number | null;
+  phaseType: number;
+  meterSize: string | null;
+  roofType: string | null;
   solarSizeKwp: number | null;
   systemType: string | null;
   fundingType: string | null;
+  bankName: string | null;
   quotedPrice: number | null;
   extraSiteCost: number | null;
+  connectionType: string | null;
+  subsidyReceivedAmt: number | null;
   currentStage: string;
   inverterBrand: string | null;
+  inverterModel: string | null;
+  inverterSizeKw: number | null;
   panelBrand: string | null;
+  panelWatt: number | null;
+  panelCount: number | null;
+  batterySizeKwh: number | null;
   ratingDocument: number | null;
   ratingInstall: number | null;
   ratingAfterSales: number | null;
@@ -348,50 +362,140 @@ function FeedContent() {
                   </span>
                 </div>
 
-                {/* Specs & Vendor Summary */}
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs tabular-nums text-slate-600">
-                  {item.vendor && (
-                    <span>
-                      ผู้รับเหมา:{" "}
-                      <Link
-                        href={`/vendors/${item.vendor.vendorCode}`}
-                        className="font-semibold text-[#14171A] underline hover:text-[#0D8A72]"
-                      >
-                        {item.vendor.nameTh} (#{item.vendor.rawCode})
-                      </Link>
-                    </span>
-                  )}
-                  {item.solarSizeKwp && (
-                    <span>
-                      ขนาด: <b className="text-[#14171A]">{item.solarSizeKwp} kWp</b>
-                    </span>
-                  )}
-                  {item.quotedPrice && (
-                    <span>
-                      ราคา:{" "}
+                {/* Structured 3-Column Spec & Finance Grid */}
+                <div className="mt-4 grid grid-cols-1 gap-3 rounded-2xl border border-[#F0EDE6] bg-[#FAF9F5] p-4 text-xs md:grid-cols-3">
+                  {/* Col 1: Equipment & Panels */}
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-semibold text-slate-400">
+                      ระบบและอุปกรณ์
+                    </p>
+                    <p className="text-slate-700">
+                      ขนาด:{" "}
+                      <b className="tabular-nums text-[#14171A]">
+                        {item.solarSizeKwp ? `${item.solarSizeKwp} kWp` : "—"}
+                      </b>{" "}
+                      {item.systemType && (
+                        <span className="text-slate-500">
+                          ({SYSTEM_TYPE_LABELS[item.systemType] || item.systemType})
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-slate-700">
+                      Inverter:{" "}
                       <b className="text-[#14171A]">
-                        {formatBaht(item.quotedPrice)}
+                        {item.inverterBrand || "—"}
+                        {item.inverterModel ? ` (${item.inverterModel})` : ""}
                       </b>
-                    </span>
-                  )}
-                  {item.systemType && (
-                    <span>
-                      {SYSTEM_TYPE_LABELS[item.systemType] || item.systemType}
-                    </span>
-                  )}
-                  {item.inverterBrand && <span>Inverter: {item.inverterBrand}</span>}
-                  {item.panelBrand && <span>แผง: {item.panelBrand}</span>}
-                  {avgStar && (
-                    <span className="inline-flex items-center gap-1 font-semibold text-amber-600">
-                      <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                      {avgStar}/5
-                    </span>
-                  )}
+                    </p>
+                    <p className="text-slate-700">
+                      แผงโซลาร์:{" "}
+                      <b className="text-[#14171A]">
+                        {item.panelBrand || "—"}
+                        {item.panelCount ? ` • ${item.panelCount} แผง` : ""}
+                        {item.panelWatt ? ` (${item.panelWatt}W)` : ""}
+                      </b>
+                    </p>
+                    {item.batterySizeKwh ? (
+                      <p className="tabular-nums text-slate-700">
+                        แบตเตอรี่: <b className="text-[#14171A]">{item.batterySizeKwh} kWh</b>
+                      </p>
+                    ) : null}
+                  </div>
+
+                  {/* Col 2: Home & Utility */}
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-semibold text-slate-400">
+                      ข้อมูลบ้านและการเชื่อมต่อ
+                    </p>
+                    <p className="text-slate-700">
+                      พื้นที่:{" "}
+                      <b className="text-[#14171A]">
+                        {item.province}
+                        {item.district ? ` (${item.district})` : ""}
+                      </b>
+                    </p>
+                    <p className="text-slate-700">
+                      ระบบไฟ:{" "}
+                      <b className="text-[#14171A]">{item.phaseType || 1} เฟส</b>
+                      {item.roofType && (
+                        <span className="text-slate-500"> • หลังคา{item.roofType}</span>
+                      )}
+                    </p>
+                    {item.monthlyBillBefore ? (
+                      <p className="tabular-nums text-slate-700">
+                        ค่าไฟก่อนติด:{" "}
+                        <b className="text-[#14171A]">
+                          {formatBaht(item.monthlyBillBefore)}/ด.
+                        </b>
+                      </p>
+                    ) : null}
+                    {item.connectionType && (
+                      <p className="text-[11px] text-slate-500">
+                        {CONNECTION_LABELS[item.connectionType] || item.connectionType}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Col 3: Finance, Vendor & 3-Way Ratings */}
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-semibold text-slate-400">
+                      ราคา ผู้รับเหมา &amp; คะแนน
+                    </p>
+                    <p className="tabular-nums text-slate-700">
+                      ราคาสุทธิ:{" "}
+                      <b className="text-[#14171A]">{formatBaht(item.quotedPrice)}</b>
+                      {item.extraSiteCost ? (
+                        <span className="text-slate-500">
+                          {" "}
+                          (+หน้างาน {formatBaht(item.extraSiteCost)})
+                        </span>
+                      ) : null}
+                    </p>
+                    {item.vendor && (
+                      <p className="truncate text-slate-700">
+                        ช่าง:{" "}
+                        <Link
+                          href={`/vendors/${item.vendor.vendorCode}`}
+                          className="font-semibold text-[#0D8A72] underline"
+                        >
+                          {item.vendor.nameTh} (#{item.vendor.rawCode})
+                        </Link>
+                      </p>
+                    )}
+                    {item.bankName && (
+                      <p className="text-slate-700">
+                        ธนาคาร: <b className="text-[#14171A]">{item.bankName}</b>
+                      </p>
+                    )}
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] tabular-nums">
+                      {avgStar && (
+                        <span className="inline-flex items-center gap-1 font-bold text-amber-600">
+                          <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                          {avgStar}/5
+                        </span>
+                      )}
+                      {item.ratingDocument && (
+                        <span className="text-slate-500">
+                          เอกสาร {item.ratingDocument}/5
+                        </span>
+                      )}
+                      {item.ratingInstall && (
+                        <span className="text-slate-500">
+                          ติดตั้ง {item.ratingInstall}/5
+                        </span>
+                      )}
+                      {item.ratingAfterSales && (
+                        <span className="text-slate-500">
+                          หลังขาย {item.ratingAfterSales}/5
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
                 {item.reviewComment && (
-                  <p className="mt-3 rounded-2xl bg-[#FAF9F5] p-3.5 text-xs leading-relaxed text-slate-700 sm:text-sm">
-                    {item.reviewComment}
+                  <p className="mt-3 rounded-2xl border border-[#F0EDE6] bg-white p-3.5 text-xs leading-relaxed text-slate-700 sm:text-sm">
+                    &ldquo;{item.reviewComment}&rdquo;
                   </p>
                 )}
 

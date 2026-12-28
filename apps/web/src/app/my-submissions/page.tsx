@@ -24,7 +24,13 @@ interface MySubmission {
   quotedPrice: number | null;
   extraSiteCost: number | null;
   inverterBrand: string | null;
+  inverterModel: string | null;
   panelBrand: string | null;
+  panelWatt: number | null;
+  panelCount: number | null;
+  batterySizeKwh: number | null;
+  phaseType: number;
+  roofType: string | null;
   ratingDocument: number | null;
   ratingInstall: number | null;
   ratingAfterSales: number | null;
@@ -50,7 +56,13 @@ interface EditDraft {
   quotedPrice: string;
   extraSiteCost: string;
   inverterBrand: string;
+  inverterModel: string;
   panelBrand: string;
+  panelWatt: string;
+  panelCount: string;
+  batterySizeKwh: string;
+  phaseType: string;
+  roofType: string;
   ratingDocument: string;
   ratingInstall: string;
   ratingAfterSales: string;
@@ -107,7 +119,13 @@ export default function MySubmissionsPage() {
       quotedPrice: sub.quotedPrice !== null ? String(sub.quotedPrice) : "",
       extraSiteCost: sub.extraSiteCost !== null ? String(sub.extraSiteCost) : "0",
       inverterBrand: sub.inverterBrand ?? "",
+      inverterModel: sub.inverterModel ?? "",
       panelBrand: sub.panelBrand ?? "",
+      panelWatt: sub.panelWatt !== null ? String(sub.panelWatt) : "",
+      panelCount: sub.panelCount !== null ? String(sub.panelCount) : "",
+      batterySizeKwh: sub.batterySizeKwh !== null ? String(sub.batterySizeKwh) : "0",
+      phaseType: String(sub.phaseType ?? 1),
+      roofType: sub.roofType ?? "",
       ratingDocument: sub.ratingDocument !== null ? String(sub.ratingDocument) : "",
       ratingInstall: sub.ratingInstall !== null ? String(sub.ratingInstall) : "",
       ratingAfterSales: sub.ratingAfterSales !== null ? String(sub.ratingAfterSales) : "",
@@ -131,7 +149,13 @@ export default function MySubmissionsPage() {
           quotedPrice: draft.quotedPrice ? Number(draft.quotedPrice) : null,
           extraSiteCost: draft.extraSiteCost ? Number(draft.extraSiteCost) : 0,
           inverterBrand: draft.inverterBrand.trim() || null,
+          inverterModel: draft.inverterModel.trim() || null,
           panelBrand: draft.panelBrand.trim() || null,
+          panelWatt: draft.panelWatt ? Number(draft.panelWatt) : null,
+          panelCount: draft.panelCount ? Number(draft.panelCount) : null,
+          batterySizeKwh: draft.batterySizeKwh ? Number(draft.batterySizeKwh) : 0,
+          phaseType: Number(draft.phaseType) || 1,
+          roofType: draft.roofType.trim() || null,
           ratingDocument: draft.ratingDocument ? Number(draft.ratingDocument) : null,
           ratingInstall: draft.ratingInstall ? Number(draft.ratingInstall) : null,
           ratingAfterSales: draft.ratingAfterSales ? Number(draft.ratingAfterSales) : null,
@@ -414,7 +438,7 @@ export default function MySubmissionsPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div>
                       <label className="mb-1 block font-medium text-slate-600">
                         ยี่ห้อ Inverter
@@ -430,6 +454,36 @@ export default function MySubmissionsPage() {
                     </div>
                     <div>
                       <label className="mb-1 block font-medium text-slate-600">
+                        รุ่น Inverter
+                      </label>
+                      <input
+                        type="text"
+                        value={draft.inverterModel}
+                        onChange={(e) =>
+                          setDraft({ ...draft, inverterModel: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-[#E2DFD5] bg-white px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">
+                        ขนาดแบต (kWh)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.5"
+                        value={draft.batterySizeKwh}
+                        onChange={(e) =>
+                          setDraft({ ...draft, batterySizeKwh: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-[#E2DFD5] bg-white px-3 py-2"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">
                         ยี่ห้อแผงโซลาร์
                       </label>
                       <input
@@ -440,6 +494,60 @@ export default function MySubmissionsPage() {
                         }
                         className="w-full rounded-xl border border-[#E2DFD5] bg-white px-3 py-2"
                       />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">
+                        จำนวนแผง (แผ่น)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={draft.panelCount}
+                        onChange={(e) =>
+                          setDraft({ ...draft, panelCount: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-[#E2DFD5] bg-white px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">
+                        วัตต์/แผง (W)
+                      </label>
+                      <input
+                        type="number"
+                        min={100}
+                        value={draft.panelWatt}
+                        onChange={(e) =>
+                          setDraft({ ...draft, panelWatt: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-[#E2DFD5] bg-white px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-medium text-slate-600">
+                        ระบบไฟ / หลังคา
+                      </label>
+                      <div className="flex gap-1.5">
+                        <select
+                          value={draft.phaseType}
+                          onChange={(e) =>
+                            setDraft({ ...draft, phaseType: e.target.value })
+                          }
+                          className="w-20 rounded-xl border border-[#E2DFD5] bg-white px-2 py-2"
+                        >
+                          <option value="1">1 เฟส</option>
+                          <option value="3">3 เฟส</option>
+                        </select>
+                        <input
+                          type="text"
+                          value={draft.roofType}
+                          onChange={(e) =>
+                            setDraft({ ...draft, roofType: e.target.value })
+                          }
+                          placeholder="หลังคา"
+                          className="min-w-0 flex-1 rounded-xl border border-[#E2DFD5] bg-white px-2.5 py-2"
+                        />
+                      </div>
                     </div>
                   </div>
 
