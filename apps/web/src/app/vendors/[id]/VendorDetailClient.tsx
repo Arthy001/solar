@@ -9,6 +9,7 @@ import {
   STAGE_LABELS,
   SYSTEM_TYPE_LABELS,
   formatBaht,
+  getStageLabel,
 } from "@/lib/constants";
 
 export interface VendorDetailResponse {
@@ -227,7 +228,7 @@ export function VendorDetailClient({ data }: { data: VendorDetailResponse }) {
                       </span>
                     )}
                     <span className="rounded-full bg-[#EAF8F2] px-2.5 py-0.5 text-[10px] font-semibold text-[#0D8A72]">
-                      {STAGE_LABELS[r.currentStage] || r.currentStage}
+                      {getStageLabel(r.currentStage, r.fundingType)}
                     </span>
                   </div>
 

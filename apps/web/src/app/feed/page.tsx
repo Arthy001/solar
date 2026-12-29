@@ -12,6 +12,7 @@ import {
   STAGE_ORDER,
   SYSTEM_TYPE_LABELS,
   formatBaht,
+  getStageLabel,
 } from "@/lib/constants";
 import { THAI_PROVINCES } from "@/lib/provinces";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -348,7 +349,7 @@ function FeedContent() {
                       {item.utility}
                     </span>
                     <span className="rounded-full bg-[#EAF8F2] px-2.5 py-0.5 text-[10px] font-semibold text-[#0D8A72]">
-                      {STAGE_LABELS[item.currentStage] || item.currentStage}
+                      {getStageLabel(item.currentStage, item.fundingType)}
                     </span>
                     {item.fundingType && (
                       <span className="rounded-full bg-[#F3F2EC] px-2.5 py-0.5 text-[10px] font-medium text-slate-700">

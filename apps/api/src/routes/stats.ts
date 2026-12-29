@@ -13,6 +13,8 @@ export const statsRoutes = new Elysia({ prefix: "/api/stats" })
         byUtility,
         byFundingType,
         byStage,
+        byStageLoan,
+        byStageNonLoan,
         priceAgg,
       ] = await Promise.all([
         prisma.submission.count({ where: { isPublished: true } }),
@@ -32,6 +34,16 @@ export const statsRoutes = new Elysia({ prefix: "/api/stats" })
           where: { isPublished: true },
           _count: { _all: true },
         }),
+        prisma.submission.groupBy({
+          by: ["currentStage"],
+          where: { isPublished: true, fundingType: "BANK_LOAN" },
+          _count: { _all: true },
+        }),
+        prisma.submission.groupBy({
+          by: ["currentStage"],
+          where: { isPublished: true, fundingType: { not: "BANK_LOAN" } },
+          _count: { _all: true },
+        }),
         prisma.submission.aggregate({
           where: {
             isPublished: true,
@@ -47,6 +59,8 @@ export const statsRoutes = new Elysia({ prefix: "/api/stats" })
 
       const approvedStages = [
         "RIGHT_APPROVED",
+        "LOAN_APPLIED",
+        "LOAN_APPROVED",
         "CONTRACT_SIGNED",
         "INSTALLED",
         "GRID_SUBMITTED",
@@ -75,6 +89,14 @@ export const statsRoutes = new Elysia({ prefix: "/api/stats" })
           count: r._count._all,
         })),
         byStage: byStage.map((r) => ({
+          stage: r.currentStage,
+          count: r._count._all,
+        })),
+        byStageLoan: byStageLoan.map((r) => ({
+          stage: r.currentStage,
+          count: r._count._all,
+        })),
+        byStageNonLoan: byStageNonLoan.map((r) => ({
           stage: r.currentStage,
           count: r._count._all,
         })),

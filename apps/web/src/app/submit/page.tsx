@@ -14,6 +14,8 @@ import {
   STAGE_ORDER,
   SYSTEM_TYPE_LABELS,
   formatBaht,
+  getStageLabel,
+  getStageOrder,
 } from "@/lib/constants";
 import { THAI_PROVINCES } from "@/lib/provinces";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -346,9 +348,9 @@ function SubmitFormContent() {
                   onChange={(e) => setCurrentStage(e.target.value)}
                   className="w-full rounded-xl border border-[#E2DFD5] bg-white px-3.5 py-2.5"
                 >
-                  {STAGE_ORDER.map((st) => (
+                  {getStageOrder(fundingType).map((st) => (
                     <option key={st} value={st}>
-                      {STAGE_LABELS[st]}
+                      {getStageLabel(st, fundingType)}
                     </option>
                   ))}
                 </select>
@@ -445,7 +447,16 @@ function SubmitFormContent() {
                 </label>
                 <select
                   value={fundingType}
-                  onChange={(e) => setFundingType(e.target.value)}
+                  onChange={(e) => {
+                    const nextFunding = e.target.value;
+                    setFundingType(nextFunding);
+                    if (
+                      nextFunding !== "BANK_LOAN" &&
+                      (currentStage === "LOAN_APPLIED" || currentStage === "LOAN_APPROVED")
+                    ) {
+                      setCurrentStage("RIGHT_APPROVED");
+                    }
+                  }}
                   className="w-full rounded-xl border border-[#E2DFD5] bg-white px-3.5 py-2.5"
                 >
                   {Object.entries(FUNDING_LABELS).map(([k, label]) => (

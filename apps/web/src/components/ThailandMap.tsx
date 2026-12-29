@@ -472,13 +472,22 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
                 : "พื้นที่ภูมิภาค 74 จังหวัด ลงทะเบียนผ่าน peoplesolar.pea.co.th"}
             </div>
 
-            <Link
-              href={`/vendors?province=${encodeURIComponent(selectedProvince)}`}
-              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0D8A72] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0A735F]"
-            >
-              ดูผู้รับเหมาใน {selectedProvince}
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            <div className="mt-5 flex flex-col gap-2">
+              <Link
+                href={`/vendors?province=${encodeURIComponent(selectedProvince)}`}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0D8A72] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0A735F]"
+              >
+                ดูผู้รับเหมาใน {selectedProvince}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                href={`/feed?province=${encodeURIComponent(selectedProvince)}`}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#2B3742] bg-[#0B1014] px-4 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-[#0D8A72] hover:text-white"
+              >
+                ดูข้อมูลสำรวจใน {selectedProvince}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
         </div>
       </div>

@@ -22,6 +22,8 @@ interface OverviewResponse {
   byUtility: { utility: string; count: number }[];
   byFundingType: { fundingType: string | null; count: number }[];
   byStage: { stage: string; count: number }[];
+  byStageLoan?: { stage: string; count: number }[];
+  byStageNonLoan?: { stage: string; count: number }[];
 }
 
 async function fetchDashboardData() {
@@ -43,6 +45,8 @@ async function fetchDashboardData() {
           byUtility: [],
           byFundingType: [],
           byStage: [],
+          byStageLoan: [],
+          byStageNonLoan: [],
         };
 
     const topData: { items: TopVendorItem[] } = topRes.ok
@@ -69,6 +73,8 @@ async function fetchDashboardData() {
         byUtility: [],
         byFundingType: [],
         byStage: [],
+        byStageLoan: [],
+        byStageNonLoan: [],
       },
       topVendors: [] as TopVendorItem[],
       provinces: [] as ProvinceStat[],

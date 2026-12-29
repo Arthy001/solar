@@ -12,6 +12,8 @@ import {
   STAGE_ORDER,
   SYSTEM_TYPE_LABELS,
   formatBaht,
+  getStageLabel,
+  getStageOrder,
 } from "@/lib/constants";
 
 interface MySubmission {
@@ -391,7 +393,7 @@ export default function MySubmissionsPage() {
                   )}
 
                   <span className="rounded-full bg-[#F3F2EC] px-2.5 py-1 text-[11px] font-semibold text-slate-700">
-                    {STAGE_LABELS[sub.currentStage] || sub.currentStage}
+                    {getStageLabel(sub.currentStage, sub.fundingType)}
                   </span>
 
                   {sub.isDraft ? (
@@ -745,9 +747,9 @@ export default function MySubmissionsPage() {
                   }
                   className="rounded-xl border border-[#E2DFD5] bg-white px-3 py-2"
                 >
-                  {STAGE_ORDER.map((st) => (
+                  {getStageOrder(sub.fundingType).map((st) => (
                     <option key={st} value={st}>
-                      {STAGE_LABELS[st]}
+                      {getStageLabel(st, sub.fundingType)}
                     </option>
                   ))}
                 </select>
@@ -781,7 +783,7 @@ export default function MySubmissionsPage() {
                         {new Date(log.changedAt).toLocaleDateString("th-TH")}
                       </span>
                       <span className="font-semibold text-slate-700">
-                        {STAGE_LABELS[log.stage] || log.stage}
+                        {getStageLabel(log.stage, sub.fundingType)}
                       </span>
                       {log.note && <span>— {log.note}</span>}
                     </div>
