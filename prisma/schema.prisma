@@ -196,8 +196,11 @@ model Submission {
   reactionLike       Int             @default(0)
   reactionHelpful    Int             @default(0)
   reactionCheer      Int             @default(0)
-  isPublished        Boolean         @default(true) // Admin สามารถซ่อนรายการสแปม/ไม่เหมาะสมได้
-  reportCount        Int             @default(0)    // จำนวนครั้งที่ถูกแจ้งรายงานข้อมูลผิดปกติ
+  isDraft            Boolean         @default(false) // true = ฉบับร่างส่วนตัว (ยังไม่แสดงสาธารณะ)
+  isHiddenByAdmin    Boolean         @default(false) // true = ถูกซ่อนโดยแอดมิน
+  isPublished        Boolean         @default(true)  // !isDraft && !isHiddenByAdmin
+  consentedAt        DateTime?       // เวลาที่ผู้ใช้กดยินยอมข้อตกลงในการเปิดเผยข้อมูล
+  reportCount        Int             @default(0)     // จำนวนครั้งที่ถูกแจ้งรายงานข้อมูลผิดปกติ
 
   createdAt          DateTime        @default(now())
   updatedAt          DateTime        @updatedAt

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Pencil, X } from "lucide-react";
+import { Check, Globe, Lock, Pencil, Share2, Trash2, X } from "lucide-react";
 import { API_URL } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import {
@@ -36,6 +36,10 @@ interface MySubmission {
   ratingAfterSales: number | null;
   reviewComment: string | null;
   currentStage: string;
+  isDraft: boolean;
+  isHiddenByAdmin: boolean;
+  isPublished: boolean;
+  consentedAt: string | null;
   vendor: {
     vendorCode: string;
     rawCode: string;
@@ -77,6 +81,12 @@ export default function MySubmissionsPage() {
   const [noteEdits, setNoteEdits] = useState<Record<string, string>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<MySubmission | null>(null);
+
+  const [publishTarget, setPublishTarget] = useState<MySubmission | null>(null);
+  const [publishConsent, setPublishConsent] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<EditDraft | null>(null);
@@ -194,22 +204,70 @@ export default function MySubmissionsPage() {
     }
   }
 
-  async function handleDelete(id: string) {
-    if (!window.confirm("ยืนยันการลบรายการนี้ถาวร? (ไม่สามารถกู้คืนได้)")) {
-      return;
-    }
-    setDeletingId(id);
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setDeletingId(deleteTarget.id);
     try {
-      const res = await fetch(`${API_URL}/api/submissions/${id}`, {
+      const res = await fetch(`${API_URL}/api/submissions/${deleteTarget.id}`, {
         method: "DELETE",
         credentials: "include",
       });
       if (res.ok) {
+        setDeleteTarget(null);
         await loadMine();
       }
     } finally {
       setDeletingId(null);
     }
+  }
+
+  async function handlePublishFromDraft() {
+    if (!publishTarget || !publishConsent) return;
+    setPublishing(true);
+    try {
+      const res = await fetch(`${API_URL}/api/submissions/${publishTarget.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          isDraft: false,
+          consentAccepted: true,
+        }),
+      });
+      if (res.ok) {
+        setPublishTarget(null);
+        setPublishConsent(false);
+        await loadMine();
+      }
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  async function handleRevertToDraft(id: string) {
+    setSavingId(id);
+    try {
+      const res = await fetch(`${API_URL}/api/submissions/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ isDraft: true }),
+      });
+      if (res.ok) {
+        await loadMine();
+      }
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  async function handleCopyShareLink(sub: MySubmission) {
+    const url = `${window.location.origin}/feed?province=${encodeURIComponent(sub.province)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedId(sub.id);
+      setTimeout(() => setCopiedId((c) => (c === sub.id ? null : c)), 2000);
+    } catch {}
   }
 
   if (isPending || loading) {
@@ -316,9 +374,69 @@ export default function MySubmissionsPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-[#EAF8F2] px-3 py-1 text-[11px] font-semibold text-[#0D8A72]">
+                  {sub.isHiddenByAdmin ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700">
+                      ถูกซ่อนโดยผู้ดูแล
+                    </span>
+                  ) : sub.isDraft ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+                      <Lock className="h-3 w-3" />
+                      ฉบับร่าง (ส่วนตัว)
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF8F2] px-2.5 py-1 text-[11px] font-semibold text-[#0D8A72]">
+                      <Globe className="h-3 w-3" />
+                      แชร์สาธารณะแล้ว
+                    </span>
+                  )}
+
+                  <span className="rounded-full bg-[#F3F2EC] px-2.5 py-1 text-[11px] font-semibold text-slate-700">
                     {STAGE_LABELS[sub.currentStage] || sub.currentStage}
                   </span>
+
+                  {sub.isDraft ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPublishTarget(sub);
+                        setPublishConsent(false);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#0D8A72] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#0A735F]"
+                    >
+                      <Share2 className="h-3 w-3" />
+                      แชร์สู่สาธารณะ
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyShareLink(sub)}
+                        className="inline-flex items-center gap-1 rounded-full border border-[#E2DFD5] bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:border-[#0D8A72]"
+                      >
+                        {copiedId === sub.id ? (
+                          <>
+                            <Check className="h-3 w-3 text-[#0D8A72]" />
+                            คัดลอกแล้ว
+                          </>
+                        ) : (
+                          <>
+                            <Share2 className="h-3 w-3" />
+                            คัดลอกลิงก์
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingId === sub.id}
+                        onClick={() => handleRevertToDraft(sub.id)}
+                        className="inline-flex items-center gap-1 rounded-full border border-[#E2DFD5] bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                      >
+                        <Lock className="h-3 w-3" />
+                        ซ่อนเป็นฉบับร่าง
+                      </button>
+                    </>
+                  )}
+
                   <button
                     type="button"
                     onClick={() => openEdit(sub)}
@@ -339,10 +457,11 @@ export default function MySubmissionsPage() {
                   <button
                     type="button"
                     disabled={deletingId === sub.id}
-                    onClick={() => handleDelete(sub.id)}
-                    className="rounded-full border border-rose-200 px-2.5 py-1 text-[11px] font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                    onClick={() => setDeleteTarget(sub)}
+                    className="inline-flex items-center gap-1 rounded-full border border-rose-200 px-2.5 py-1 text-[11px] font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50"
                   >
-                    {deletingId === sub.id ? "กำลังลบ..." : "ลบรายการ"}
+                    <Trash2 className="h-3 w-3" />
+                    ลบรายการ
                   </button>
                 </div>
               </div>
@@ -671,6 +790,96 @@ export default function MySubmissionsPage() {
               )}
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Disclosure Consent Modal (Publish from Draft) */}
+      {publishTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-3xl border border-[#E9E7E0] bg-white p-6 shadow-xl">
+            <h2 className="text-base font-bold text-[#14171A]">
+              ข้อตกลงในการเปิดเผยข้อมูลสู่สาธารณะ
+            </h2>
+            <p className="mt-2 text-xs leading-relaxed text-slate-600">
+              เมื่อกดยืนยัน ข้อมูลโครงการในจังหวัด{" "}
+              <strong>{publishTarget.province}</strong> (ราคา สเปกอุปกรณ์
+              ผู้รับเหมา และรีวิว) จะถูกแสดงบนหน้าฟีดสาธารณะและนำไปคำนวณสถิติรวม
+              โดยระบบจะปิดบังชื่อของคุณเป็นอักษรย่อและไม่เปิดเผยอีเมล
+            </p>
+
+            <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-2xl border border-[#EAE7DE] bg-[#FAF9F5] p-3 text-[11px] leading-relaxed text-slate-700">
+              <input
+                type="checkbox"
+                checked={publishConsent}
+                onChange={(e) => setPublishConsent(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-[#0D8A72]"
+              />
+              <span>
+                ข้าพเจ้ายืนยันว่าข้อมูลเป็นความจริงและยินยอมให้เปิดเผยตาม{" "}
+                <Link href="/terms" target="_blank" className="font-semibold text-[#0D8A72] underline">
+                  ข้อกำหนดการใช้งาน
+                </Link>{" "}
+                และ{" "}
+                <Link href="/privacy" target="_blank" className="font-semibold text-[#0D8A72] underline">
+                  นโยบายความเป็นส่วนตัว
+                </Link>
+              </span>
+            </label>
+
+            <div className="mt-5 flex justify-end gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setPublishTarget(null);
+                  setPublishConsent(false);
+                }}
+                className="rounded-full border border-[#E2DFD5] px-4 py-2 font-medium text-slate-600"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="button"
+                disabled={!publishConsent || publishing}
+                onClick={handlePublishFromDraft}
+                className="rounded-full bg-[#0D8A72] px-5 py-2 font-semibold text-white hover:bg-[#0A735F] disabled:opacity-40"
+              >
+                {publishing ? "กำลังเผยแพร่..." : "ยืนยันแชร์สู่สาธารณะ"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded-3xl border border-[#E9E7E0] bg-white p-6 shadow-xl">
+            <h2 className="text-base font-bold text-[#14171A]">
+              ยืนยันการลบรายการ?
+            </h2>
+            <p className="mt-2 text-xs leading-relaxed text-slate-600">
+              คุณต้องการลบข้อมูลโครงการจังหวัด{" "}
+              <strong>{deleteTarget.province}</strong> ออกจากระบบถาวรใช่หรือไม่
+              (ไม่สามารถกู้คืนได้)
+            </p>
+            <div className="mt-5 flex justify-end gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-full border border-[#E2DFD5] px-4 py-2 font-medium text-slate-600"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="button"
+                disabled={deletingId === deleteTarget.id}
+                onClick={handleConfirmDelete}
+                className="rounded-full bg-rose-600 px-5 py-2 font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+              >
+                {deletingId === deleteTarget.id ? "กำลังลบ..." : "ลบถาวร"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

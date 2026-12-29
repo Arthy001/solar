@@ -21,10 +21,22 @@ export const adminRoutes = new Elysia({ prefix: "/api/admin" }).patch(
       return { error: "เฉพาะผู้ดูแลระบบ (ADMIN) เท่านั้น" };
     }
 
+    const existing = await prisma.submission.findUnique({
+      where: { id: params.id },
+      select: { isDraft: true },
+    });
+    if (!existing) {
+      set.status = 404;
+      return { error: "ไม่พบรายการ" };
+    }
+
     const updated = await prisma.submission.update({
       where: { id: params.id },
-      data: { isPublished: body.isPublished },
-      select: { id: true, isPublished: true },
+      data: {
+        isHiddenByAdmin: !body.isPublished,
+        isPublished: body.isPublished && !existing.isDraft,
+      },
+      select: { id: true, isPublished: true, isHiddenByAdmin: true },
     });
 
     invalidateCache("stats:");

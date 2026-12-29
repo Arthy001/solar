@@ -208,6 +208,14 @@ export const submissionRoutes = new Elysia({ prefix: "/api/submissions" })
         }
       }
 
+      const isDraft = Boolean(body.isDraft);
+      if (!isDraft && !body.consentAccepted) {
+        set.status = 400;
+        return {
+          error: "กรุณายอมรับข้อตกลงในการเปิดเผยข้อมูลก่อนเผยแพร่สู่สาธารณะ",
+        };
+      }
+
       const stage = (body.currentStage ?? "REGISTERED") as ProjectStage;
 
       const created = await prisma.$transaction(async (tx) => {
@@ -244,6 +252,9 @@ export const submissionRoutes = new Elysia({ prefix: "/api/submissions" })
             ratingInstall: body.ratingInstall ?? null,
             ratingAfterSales: body.ratingAfterSales ?? null,
             reviewComment: body.reviewComment?.trim() || null,
+            isDraft,
+            isPublished: !isDraft,
+            consentedAt: isDraft ? null : new Date(),
           },
         });
 
@@ -295,6 +306,8 @@ export const submissionRoutes = new Elysia({ prefix: "/api/submissions" })
         ratingAfterSales: t.Optional(t.Nullable(t.Number({ minimum: 1, maximum: 5 }))),
         reviewComment: t.Optional(t.Nullable(t.String({ maxLength: 2000 }))),
         stageNote: t.Optional(t.Nullable(t.String({ maxLength: 500 }))),
+        isDraft: t.Optional(t.Boolean()),
+        consentAccepted: t.Optional(t.Boolean()),
       }),
     }
   )
@@ -321,6 +334,16 @@ export const submissionRoutes = new Elysia({ prefix: "/api/submissions" })
 
       const nextStage = body.currentStage as ProjectStage | undefined;
       const stageChanged = Boolean(nextStage && nextStage !== existing.currentStage);
+
+      const nextIsDraft =
+        body.isDraft !== undefined ? body.isDraft : existing.isDraft;
+      if (existing.isDraft && body.isDraft === false && !body.consentAccepted && !existing.consentedAt) {
+        set.status = 400;
+        return {
+          error: "กรุณายอมรับข้อตกลงในการเปิดเผยข้อมูลก่อนเผยแพร่สู่สาธารณะ",
+        };
+      }
+      const nextIsPublished = !nextIsDraft && !existing.isHiddenByAdmin;
 
       const updated = await prisma.$transaction(async (tx) => {
         const sub = await tx.submission.update({
@@ -358,6 +381,12 @@ export const submissionRoutes = new Elysia({ prefix: "/api/submissions" })
             ratingInstall: body.ratingInstall !== undefined ? body.ratingInstall : undefined,
             ratingAfterSales: body.ratingAfterSales !== undefined ? body.ratingAfterSales : undefined,
             reviewComment: body.reviewComment !== undefined ? body.reviewComment : undefined,
+            isDraft: body.isDraft !== undefined ? body.isDraft : undefined,
+            isPublished: body.isDraft !== undefined ? nextIsPublished : undefined,
+            consentedAt:
+              body.consentAccepted && !existing.consentedAt
+                ? new Date()
+                : undefined,
           },
         });
 
@@ -407,6 +436,8 @@ export const submissionRoutes = new Elysia({ prefix: "/api/submissions" })
         ratingAfterSales: t.Optional(t.Nullable(t.Number({ minimum: 1, maximum: 5 }))),
         reviewComment: t.Optional(t.Nullable(t.String({ maxLength: 2000 }))),
         stageNote: t.Optional(t.Nullable(t.String({ maxLength: 500 }))),
+        isDraft: t.Optional(t.Boolean()),
+        consentAccepted: t.Optional(t.Boolean()),
       }),
     }
   )

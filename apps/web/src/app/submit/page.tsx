@@ -116,6 +116,7 @@ function SubmitFormContent() {
   const [consentAccepted, setConsentAccepted] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Load preselected vendor if passed via query string
@@ -159,14 +160,14 @@ function SubmitFormContent() {
       ? Math.max(0, parsedPrice - 75_000)
       : null;
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!consentAccepted) {
-      setError("กรุณาติ๊กยอมรับข้อกำหนดการใช้งานและความยินยอมก่อนบันทึกข้อมูล");
+  async function submitEntry(asDraft: boolean) {
+    if (!asDraft && !consentAccepted) {
+      setError("กรุณาติ๊กยอมรับข้อตกลงในการเปิดเผยข้อมูลก่อนแชร์สู่สาธารณะ");
       return;
     }
     setError(null);
-    setSubmitting(true);
+    if (asDraft) setSavingDraft(true);
+    else setSubmitting(true);
     try {
       const res = await fetch(`${API_URL}/api/submissions`, {
         method: "POST",
@@ -197,6 +198,8 @@ function SubmitFormContent() {
           ratingInstall,
           ratingAfterSales,
           reviewComment: reviewComment.trim() || null,
+          isDraft: asDraft,
+          consentAccepted: asDraft ? false : consentAccepted,
         }),
       });
 
@@ -210,7 +213,13 @@ function SubmitFormContent() {
       router.refresh();
     } finally {
       setSubmitting(false);
+      setSavingDraft(false);
     }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await submitEntry(false);
   }
 
   if (isPending) {
@@ -774,35 +783,46 @@ function SubmitFormContent() {
                 />
               </div>
 
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-[#EAE7DE] bg-[#FAF9F5] p-3.5 text-[11px] leading-relaxed text-slate-600">
-                <input
-                  type="checkbox"
-                  checked={consentAccepted}
-                  onChange={(e) => setConsentAccepted(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-[#0D8A72]"
-                />
-                <span>
-                  ข้าพเจ้ายืนยันว่าข้อมูลที่กรอกเป็นความจริงจากประสบการณ์ตรง
-                  ไม่ใส่ข้อมูลส่วนบุคคลของผู้อื่น และยอมรับ{" "}
-                  <Link
-                    href="/terms"
-                    target="_blank"
-                    className="font-semibold text-[#0D8A72] underline"
-                  >
-                    ข้อกำหนดการใช้งาน
-                  </Link>{" "}
-                  และ{" "}
-                  <Link
-                    href="/privacy"
-                    target="_blank"
-                    className="font-semibold text-[#0D8A72] underline"
-                  >
-                    นโยบายความเป็นส่วนตัว (PDPA)
-                  </Link>
-                </span>
-              </label>
+              <div className="rounded-2xl border border-[#EAE7DE] bg-[#FAF9F5] p-4 text-[11px] leading-relaxed text-slate-600">
+                <p className="font-bold text-[#14171A]">
+                  ข้อตกลงในการเปิดเผยข้อมูล (PDPA)
+                </p>
+                <p className="mt-1">
+                  หากเลือก <strong>&quot;แชร์สู่สาธารณะ&quot;</strong> ข้อมูลจังหวัด สเปกอุปกรณ์
+                  ราคา ผู้รับเหมา และรีวิวจะถูกแสดงบนหน้าฟีดและนำไปคำนวณสถิติรวม
+                  โดยระบบจะปิดบังชื่อของคุณเป็นอักษรย่อ (เช่น ส***ย) และไม่เปิดเผยอีเมล
+                  (หรือสามารถกด <strong>&quot;บันทึกเป็นฉบับร่าง&quot;</strong> เพื่อเก็บไว้ดูส่วนตัวก่อนได้)
+                </p>
+                <label className="mt-3 flex cursor-pointer items-start gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={consentAccepted}
+                    onChange={(e) => setConsentAccepted(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-[#0D8A72]"
+                  />
+                  <span>
+                    ข้าพเจ้ายินยอมให้เปิดเผยข้อมูลนี้สู่สาธารณะตามข้อตกลงข้างต้น
+                    ยืนยันว่าเป็นความจริงจากประสบการณ์ตรง และยอมรับ{" "}
+                    <Link
+                      href="/terms"
+                      target="_blank"
+                      className="font-semibold text-[#0D8A72] underline"
+                    >
+                      ข้อกำหนดการใช้งาน
+                    </Link>{" "}
+                    และ{" "}
+                    <Link
+                      href="/privacy"
+                      target="_blank"
+                      className="font-semibold text-[#0D8A72] underline"
+                    >
+                      นโยบายความเป็นส่วนตัว
+                    </Link>
+                  </span>
+                </label>
+              </div>
 
-              <div className="flex justify-between pt-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setStep(2)}
@@ -810,13 +830,23 @@ function SubmitFormContent() {
                 >
                   ← ย้อนกลับ
                 </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="rounded-full bg-[#0D8A72] px-6 py-2.5 font-semibold text-white hover:bg-[#0A735F] disabled:opacity-50"
-                >
-                  {submitting ? "กำลังบันทึก..." : "บันทึกข้อมูล"}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={savingDraft || submitting}
+                    onClick={() => submitEntry(true)}
+                    className="rounded-full border border-[#E2DFD5] bg-white px-5 py-2.5 font-semibold text-[#14171A] hover:bg-[#FAF9F5] disabled:opacity-50"
+                  >
+                    {savingDraft ? "กำลังบันทึก..." : "บันทึกเป็นฉบับร่าง (ส่วนตัว)"}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting || savingDraft}
+                    className="rounded-full bg-[#0D8A72] px-6 py-2.5 font-semibold text-white hover:bg-[#0A735F] disabled:opacity-50"
+                  >
+                    {submitting ? "กำลังแชร์..." : "แชร์สู่สาธารณะ"}
+                  </button>
+                </div>
               </div>
             </div>
           )}
