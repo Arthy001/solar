@@ -83,7 +83,7 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
   const [geo, setGeo] = useState<GeoCollection | null>(null);
   const [utilityFilter, setUtilityFilter] = useState<"ALL" | "MEA" | "PEA">("ALL");
   const [palette, setPalette] = useState<"thermal" | "viridis">("thermal");
-  const [selectedProvince, setSelectedProvince] = useState<string>("กรุงเทพมหานคร");
+  const [selectedProvince, setSelectedProvince] = useState<string | null>(null);
   const [hoveredProvince, setHoveredProvince] = useState<string | null>(null);
   const [hoveredTier, setHoveredTier] = useState<number | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -146,8 +146,40 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
     return { paths: computedPaths, meaCenter: center };
   }, [geo]);
 
-  const activeStat = statByProvince.get(selectedProvince) ?? null;
-  const activeIsMea = MEA_PROVINCES.includes(selectedProvince);
+  const summaryStat = useMemo(() => {
+    let submissionCount = 0;
+    let localVendorCount = 0;
+    let totalVendorCount = 0;
+    const stageCounts: Record<string, number> = {};
+
+    for (const s of stats) {
+      const isMea = MEA_PROVINCES.includes(s.province);
+      if (utilityFilter === "MEA" && !isMea) continue;
+      if (utilityFilter === "PEA" && isMea) continue;
+      submissionCount += s.submissionCount;
+      localVendorCount += s.localVendorCount ?? 0;
+      totalVendorCount += s.vendorCount;
+      if (s.stageCounts) {
+        for (const [st, cnt] of Object.entries(s.stageCounts)) {
+          stageCounts[st] = (stageCounts[st] ?? 0) + cnt;
+        }
+      }
+    }
+
+    return {
+      submissionCount,
+      localVendorCount,
+      vendorCount: totalVendorCount,
+      stageCounts,
+    };
+  }, [stats, utilityFilter]);
+
+  const activeStat = selectedProvince
+    ? statByProvince.get(selectedProvince) ?? null
+    : summaryStat;
+  const activeIsMea = selectedProvince
+    ? MEA_PROVINCES.includes(selectedProvince)
+    : utilityFilter === "MEA";
   const hoveredStat = hoveredProvince ? statByProvince.get(hoveredProvince) ?? null : null;
   const activeColors = PALETTES[palette];
 
@@ -168,8 +200,8 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
 
   function handleFilterSwitch(next: "ALL" | "MEA" | "PEA") {
     setUtilityFilter(next);
+    setSelectedProvince(null);
     if (next === "MEA") {
-      setSelectedProvince("กรุงเทพมหานคร");
       if (meaCenter) {
         const targetZoom = 4.5;
         setZoom(targetZoom);
@@ -181,9 +213,6 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
     } else {
       setZoom(1);
       setPan({ x: 0, y: 0 });
-      if (next === "PEA" && MEA_PROVINCES.includes(selectedProvince)) {
-        setSelectedProvince("เชียงใหม่");
-      }
     }
   }
 
@@ -296,11 +325,11 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
                         isSelected
                           ? "#FFFFFF"
                           : isHovered
-                            ? "#E2E8F0"
-                            : "#1F2937"
+                            ? "#F8FAFC"
+                            : "#475569"
                       }
                       strokeWidth={
-                        (isSelected ? 2 : isHovered ? 1.2 : 0.6) /
+                        (isSelected ? 2.2 : isHovered ? 1.4 : 0.85) /
                         Math.sqrt(zoom)
                       }
                       className="cursor-pointer transition-colors duration-150"
@@ -310,7 +339,11 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
                           curr === p.thName ? null : curr
                         )
                       }
-                      onClick={() => setSelectedProvince(p.thName)}
+                      onClick={() =>
+                        setSelectedProvince((curr) =>
+                          curr === p.thName ? null : p.thName
+                        )
+                      }
                     />
                   );
                 })}
@@ -427,56 +460,93 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
           </div>
 
           <div className="rounded-2xl border border-[#232D36] bg-[#131A20] p-5">
-            <div className="flex items-center justify-between border-b border-[#232D36] pb-3">
+            <div className="flex items-start justify-between gap-2 border-b border-[#232D36] pb-3">
               <div>
-                <p className="text-[11px] text-slate-400">จังหวัดที่เลือกดูข้อมูล</p>
+                <p className="text-[11px] text-slate-400">
+                  {selectedProvince ? "จังหวัดที่เลือกดูข้อมูล" : "ภาพรวมข้อมูลสำรวจ"}
+                </p>
                 <h3 className="mt-0.5 text-lg font-bold text-white">
-                  {selectedProvince}
+                  {selectedProvince
+                    ? selectedProvince
+                    : utilityFilter === "MEA"
+                      ? "พื้นที่ กฟน. (3 จังหวัด)"
+                      : utilityFilter === "PEA"
+                        ? "พื้นที่ กฟภ. (74 จังหวัด)"
+                        : "ทั้งหมด 77 จังหวัด"}
                 </h3>
+                {selectedProvince && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProvince(null)}
+                    className="mt-1 text-[11px] font-medium text-emerald-300 hover:underline"
+                  >
+                    ← ดูภาพรวมทั้งหมด
+                  </button>
+                )}
               </div>
               <span
-                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                  activeIsMea
-                    ? "bg-orange-500/15 text-orange-300"
-                    : "bg-violet-500/15 text-violet-300"
+                className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                  !selectedProvince && utilityFilter === "ALL"
+                    ? "bg-emerald-500/15 text-emerald-300"
+                    : activeIsMea
+                      ? "bg-orange-500/15 text-orange-300"
+                      : "bg-violet-500/15 text-violet-300"
                 }`}
               >
-                {activeIsMea ? "กฟน. MEA" : "กฟภ. PEA"}
+                {!selectedProvince && utilityFilter === "ALL"
+                  ? "MEA + PEA"
+                  : activeIsMea
+                    ? "กฟน. MEA"
+                    : "กฟภ. PEA"}
               </span>
             </div>
 
             <div className="mt-4 space-y-3 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-slate-400">จำนวนข้อมูลสำรวจในจังหวัดนี้</span>
+                <span className="text-slate-400">
+                  {selectedProvince
+                    ? "จำนวนข้อมูลสำรวจในจังหวัดนี้"
+                    : "จำนวนข้อมูลสำรวจรวม"}
+                </span>
                 <span className="font-bold tabular-nums text-white">
                   {activeStat?.submissionCount ?? 0} รายการ
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-400">บริษัทตั้งในจังหวัดนี้</span>
+                <span className="text-slate-400">
+                  {selectedProvince
+                    ? "บริษัทตั้งในจังหวัดนี้"
+                    : "บริษัทในฐานข้อมูล (ตามสำนักงาน)"}
+                </span>
                 <span className="font-bold tabular-nums text-emerald-300">
-                  {activeStat?.localVendorCount ?? 0} บริษัท
+                  {(activeStat?.localVendorCount ?? 0).toLocaleString("th-TH")} บริษัท
                 </span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400">ผู้รับเหมาทั้งหมดที่รับงาน</span>
-                <span className="font-medium tabular-nums text-slate-200">
-                  {activeStat?.vendorCount ?? 0} บริษัท
-                </span>
-              </div>
+              {selectedProvince && (
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-400">ผู้รับเหมาทั้งหมดที่รับงาน</span>
+                  <span className="font-medium tabular-nums text-slate-200">
+                    {activeStat?.vendorCount ?? 0} บริษัท
+                  </span>
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 <span className="text-slate-400">การไฟฟ้าผู้รับผิดชอบ</span>
                 <span className="font-medium text-slate-200">
-                  {activeIsMea
-                    ? "การไฟฟ้านครหลวง (MEA)"
-                    : "การไฟฟ้าส่วนภูมิภาค (PEA)"}
+                  {!selectedProvince && utilityFilter === "ALL"
+                    ? "กฟน. (MEA) & กฟภ. (PEA)"
+                    : activeIsMea
+                      ? "การไฟฟ้านครหลวง (MEA)"
+                      : "การไฟฟ้าส่วนภูมิภาค (PEA)"}
                 </span>
               </div>
             </div>
 
             <div className="mt-4 border-t border-[#232D36] pt-3.5">
               <p className="text-[11px] font-semibold text-slate-400">
-                สถานะการลงข้อมูลใน{selectedProvince}
+                {selectedProvince
+                  ? `สถานะการลงข้อมูลใน${selectedProvince}`
+                  : "สรุปสถานะการลงข้อมูลรวม"}
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {STAGE_ORDER.map((st) => {
@@ -517,10 +587,14 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
                     );
                   }
 
+                  const feedHref = selectedProvince
+                    ? `/feed?province=${encodeURIComponent(selectedProvince)}&stage=${st}`
+                    : `/feed?stage=${st}`;
+
                   return (
                     <Link
                       key={st}
-                      href={`/feed?province=${encodeURIComponent(selectedProvince)}&stage=${st}`}
+                      href={feedHref}
                       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-medium transition-opacity ${badgeTone}`}
                     >
                       {content}
@@ -531,24 +605,42 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
             </div>
 
             <div className="mt-5 rounded-xl bg-[#0B1014] p-3 text-[11px] text-slate-400">
-              {activeIsMea
-                ? "พื้นที่ กฟน. (กรุงเทพฯ, นนทบุรี, สมุทรปราการ) ลงทะเบียนผ่าน peoplesolar.mea.or.th"
-                : "พื้นที่ภูมิภาค 74 จังหวัด ลงทะเบียนผ่าน peoplesolar.pea.co.th"}
+              {!selectedProvince && utilityFilter === "ALL"
+                ? "คลิกที่จังหวัดบนแผนที่เพื่อดูยอดเฉพาะจังหวัด หรือกดดูรายชื่อผู้รับเหมาทั้งหมด"
+                : activeIsMea
+                  ? "พื้นที่ กฟน. (กรุงเทพฯ, นนทบุรี, สมุทรปราการ) ลงทะเบียนผ่าน peoplesolar.mea.or.th"
+                  : "พื้นที่ภูมิภาค 74 จังหวัด ลงทะเบียนผ่าน peoplesolar.pea.co.th"}
             </div>
 
             <div className="mt-5 flex flex-col gap-2">
               <Link
-                href={`/vendors?province=${encodeURIComponent(selectedProvince)}`}
+                href={
+                  selectedProvince
+                    ? `/vendors?province=${encodeURIComponent(selectedProvince)}`
+                    : utilityFilter !== "ALL"
+                      ? `/vendors?utility=${utilityFilter}`
+                      : "/vendors"
+                }
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0D8A72] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0A735F]"
               >
-                ดูผู้รับเหมาใน {selectedProvince}
+                {selectedProvince
+                  ? `ดูผู้รับเหมาใน ${selectedProvince}`
+                  : "ดูรายชื่อผู้รับเหมาทั้งหมด"}
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <Link
-                href={`/feed?province=${encodeURIComponent(selectedProvince)}`}
+                href={
+                  selectedProvince
+                    ? `/feed?province=${encodeURIComponent(selectedProvince)}`
+                    : utilityFilter !== "ALL"
+                      ? `/feed?utility=${utilityFilter}`
+                      : "/feed"
+                }
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#2B3742] bg-[#0B1014] px-4 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-[#0D8A72] hover:text-white"
               >
-                ดูข้อมูลสำรวจใน {selectedProvince}
+                {selectedProvince
+                  ? `ดูข้อมูลสำรวจใน ${selectedProvince}`
+                  : "ดูข้อมูลสำรวจทั้งหมด"}
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
