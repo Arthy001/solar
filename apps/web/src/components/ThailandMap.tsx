@@ -5,7 +5,7 @@ import Link from "next/link";
 import { geoMercator, geoPath, type GeoPermissibleObjects } from "d3-geo";
 import { ArrowRight, Plus, Minus, RotateCcw } from "lucide-react";
 import { EN_TO_TH_PROVINCE } from "@/lib/provinces";
-import { MEA_PROVINCES } from "@/lib/constants";
+import { MEA_PROVINCES, STAGE_LABELS, STAGE_ORDER } from "@/lib/constants";
 
 export interface ProvinceStat {
   province: string;
@@ -14,6 +14,7 @@ export interface ProvinceStat {
   peaSubmissions: number;
   localVendorCount?: number;
   vendorCount: number;
+  stageCounts?: Record<string, number>;
 }
 
 interface GeoFeature {
@@ -471,6 +472,50 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
                     : "การไฟฟ้าส่วนภูมิภาค (PEA)"}
                 </span>
               </div>
+            </div>
+
+            <div className="mt-4 border-t border-[#232D36] pt-3.5">
+              <p className="text-[11px] font-semibold text-slate-400">
+                สถานะการลงข้อมูลใน{selectedProvince}
+              </p>
+              {(() => {
+                const counts = activeStat?.stageCounts ?? {};
+                const activeStages = STAGE_ORDER.filter((st) => (counts[st] ?? 0) > 0);
+                if (activeStages.length === 0) {
+                  return (
+                    <p className="mt-2 text-[11px] text-slate-500">
+                      ยังไม่มีข้อมูลสถานะโครงการในจังหวัดนี้
+                    </p>
+                  );
+                }
+                return (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {activeStages.map((st) => {
+                      const cnt = counts[st] ?? 0;
+                      const badgeTone =
+                        st === "LOAN_APPLIED" || st === "LOAN_APPROVED"
+                          ? "border-amber-500/30 bg-amber-500/15 text-amber-200"
+                          : st === "COD_COMPLETED" || st === "SUBSIDY_RECEIVED"
+                            ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-200"
+                            : st === "CANCELLED"
+                              ? "border-rose-500/30 bg-rose-500/15 text-rose-200"
+                              : "border-[#2B3742] bg-[#1A242D] text-slate-200";
+                      return (
+                        <Link
+                          key={st}
+                          href={`/feed?province=${encodeURIComponent(selectedProvince)}&stage=${st}`}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-medium transition-opacity hover:opacity-85 ${badgeTone}`}
+                        >
+                          <span>{STAGE_LABELS[st] || st}</span>
+                          <span className="rounded-full bg-black/30 px-1.5 py-0.2 font-bold tabular-nums">
+                            {cnt}
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
             </div>
 
             <div className="mt-5 rounded-xl bg-[#0B1014] p-3 text-[11px] text-slate-400">

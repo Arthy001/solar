@@ -150,9 +150,11 @@ export const statsRoutes = new Elysia({ prefix: "/api/stats" })
 
       const approvedStages = [
         "RIGHT_APPROVED",
+        "SELECTING_VENDOR",
         "LOAN_APPLIED",
         "LOAN_APPROVED",
         "CONTRACT_SIGNED",
+        "INSTALLING",
         "INSTALLED",
         "GRID_SUBMITTED",
         "COD_COMPLETED",
@@ -315,9 +317,14 @@ export const statsRoutes = new Elysia({ prefix: "/api/stats" })
   )
   .get("/provinces", async () => {
     return getOrSetCache("stats:provinces", STATS_TTL_MS, async () => {
-      const [subByProv, vendors] = await Promise.all([
+      const [subByProv, subByStage, vendors] = await Promise.all([
         prisma.submission.groupBy({
           by: ["province", "utility"],
+          where: { isPublished: true },
+          _count: { _all: true },
+        }),
+        prisma.submission.groupBy({
+          by: ["province", "currentStage"],
           where: { isPublished: true },
           _count: { _all: true },
         }),
@@ -336,6 +343,7 @@ export const statsRoutes = new Elysia({ prefix: "/api/stats" })
           peaSubmissions: number;
           localVendorCount: number;
           vendorCount: number;
+          stageCounts: Record<string, number>;
         }
       >();
 
@@ -350,6 +358,7 @@ export const statsRoutes = new Elysia({ prefix: "/api/stats" })
             peaSubmissions: 0,
             localVendorCount: 0,
             vendorCount: 0,
+            stageCounts: {},
           };
           map.set(key, entry);
         }
@@ -362,6 +371,13 @@ export const statsRoutes = new Elysia({ prefix: "/api/stats" })
         entry.submissionCount += row._count._all;
         if (row.utility === "MEA") entry.meaSubmissions += row._count._all;
         if (row.utility === "PEA") entry.peaSubmissions += row._count._all;
+      }
+
+      for (const row of subByStage) {
+        if (!row.province) continue;
+        const entry = ensure(row.province);
+        entry.stageCounts[row.currentStage] =
+          (entry.stageCounts[row.currentStage] ?? 0) + row._count._all;
       }
 
       for (const v of vendors) {

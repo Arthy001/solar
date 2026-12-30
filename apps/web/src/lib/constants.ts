@@ -17,9 +17,11 @@ export const FUNDING_SHORT_LABELS: Record<string, string> = {
 export const STAGE_LABELS: Record<string, string> = {
   REGISTERED: "ลงทะเบียนแล้ว",
   RIGHT_APPROVED: "อนุมัติสิทธิ์แล้ว",
+  SELECTING_VENDOR: "กำลังเลือกผู้รับเหมา",
   LOAN_APPLIED: "ยื่นกู้ธนาคารแล้ว (รอผลสินเชื่อ)",
   LOAN_APPROVED: "อนุมัติสินเชื่อแล้ว",
   CONTRACT_SIGNED: "เซ็นสัญญาแล้ว",
+  INSTALLING: "กำลังติดตั้ง",
   INSTALLED: "ติดตั้งเสร็จแล้ว",
   GRID_SUBMITTED: "ยื่นขนานไฟแล้ว",
   COD_COMPLETED: "ขายไฟ/ขนานไฟสำเร็จ",
@@ -30,9 +32,11 @@ export const STAGE_LABELS: Record<string, string> = {
 export const STAGE_ORDER = [
   "REGISTERED",
   "RIGHT_APPROVED",
+  "SELECTING_VENDOR",
   "LOAN_APPLIED",
   "LOAN_APPROVED",
   "CONTRACT_SIGNED",
+  "INSTALLING",
   "INSTALLED",
   "GRID_SUBMITTED",
   "COD_COMPLETED",
@@ -43,7 +47,9 @@ export const STAGE_ORDER = [
 export const NON_LOAN_STAGE_ORDER = [
   "REGISTERED",
   "RIGHT_APPROVED",
+  "SELECTING_VENDOR",
   "CONTRACT_SIGNED",
+  "INSTALLING",
   "INSTALLED",
   "GRID_SUBMITTED",
   "COD_COMPLETED",
