@@ -9,6 +9,7 @@ import { PastelFundingCards } from "@/components/PastelFundingCards";
 import { StatsCurveBanner } from "@/components/StatsCurveBanner";
 import { ThailandMap, type ProvinceStat } from "@/components/ThailandMap";
 import { TopVendorShowcase, type TopVendorItem } from "@/components/TopVendorShowcase";
+import { VisitorLivePill, type VisitorStats } from "@/components/VisitorLivePill";
 import { FaqSection, SOLAR_FAQS } from "@/components/FaqSection";
 
 export const dynamic = "force-dynamic";
@@ -27,11 +28,22 @@ interface OverviewResponse {
 }
 
 async function fetchDashboardData() {
+  const defaultVisitors: VisitorStats = {
+    dateKey: "",
+    todayUniqueHumans: 0,
+    todayHumanViews: 0,
+    todayBots: 0,
+    totalUniqueHumans: 0,
+    totalHumanViews: 0,
+    totalBots: 0,
+  };
+
   try {
-    const [overviewRes, topRes, provRes] = await Promise.all([
+    const [overviewRes, topRes, provRes, visitorsRes] = await Promise.all([
       fetch(`${API_URL}/api/stats/overview`, { cache: "no-store" }),
       fetch(`${API_URL}/api/stats/top-vendors?limit=10`, { cache: "no-store" }),
       fetch(`${API_URL}/api/stats/provinces`, { cache: "no-store" }),
+      fetch(`${API_URL}/api/stats/visitors`, { cache: "no-store" }),
     ]);
 
     const overview: OverviewResponse = overviewRes.ok
@@ -57,10 +69,15 @@ async function fetchDashboardData() {
       ? await provRes.json()
       : { items: [] };
 
+    const visitors: VisitorStats = visitorsRes.ok
+      ? await visitorsRes.json()
+      : defaultVisitors;
+
     return {
       overview,
       topVendors: topData.items,
       provinces: provData.items,
+      visitors,
     };
   } catch {
     return {
@@ -78,12 +95,13 @@ async function fetchDashboardData() {
       },
       topVendors: [] as TopVendorItem[],
       provinces: [] as ProvinceStat[],
+      visitors: defaultVisitors,
     };
   }
 }
 
 export default async function HomePage() {
-  const { overview, topVendors, provinces } = await fetchDashboardData();
+  const { overview, topVendors, provinces, visitors } = await fetchDashboardData();
 
   const totalSubs = Math.max(1, overview.totalSubmissions);
   const fundingBars = [
@@ -145,6 +163,7 @@ export default async function HomePage() {
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
           {/* Left: Headline + Big Dual Metrics + Star Rating */}
           <div className="lg:col-span-5">
+            <VisitorLivePill initialStats={visitors} />
             <p className="text-[11px] font-semibold tracking-widest text-slate-500 uppercase">
               โครงการโซลาร์ภาคประชาชน • MEA / PEA 2569–2570
             </p>

@@ -229,3 +229,40 @@ model StageLog {
 
   @@index([submissionId])
 }
+
+// ---------- VISITOR ANALYTICS (Human vs SEO Bot) ----------
+model VisitorDailyStat {
+  dateKey      String   @id // YYYY-MM-DD (Asia/Bangkok)
+  humanViews   Int      @default(0)
+  uniqueHumans Int      @default(0)
+  botViews     Int      @default(0)
+  updatedAt    DateTime @updatedAt
+}
+
+model VisitorDailyHash {
+  id          String   @id @default(cuid())
+  dateKey     String
+  visitorHash String
+  createdAt   DateTime @default(now())
+
+  @@unique([dateKey, visitorHash])
+  @@index([dateKey])
+}
+
+model VisitorLog {
+  id        String   @id @default(cuid())
+  dateKey   String
+  ip        String
+  country   String?
+  source    String   // Facebook, LINE, Google, Direct, Other
+  referrer  String?
+  path      String?
+  userAgent String?
+  isBot     Boolean  @default(false)
+  botName   String?
+  createdAt DateTime @default(now())
+
+  @@index([dateKey, isBot])
+  @@index([source])
+  @@index([createdAt])
+}
