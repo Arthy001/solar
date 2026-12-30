@@ -22,6 +22,17 @@ interface VendorItem {
   installSizes: string[];
   selectionCount: number | null;
   submissionCount: number;
+  provinceSubmissionCount?: number;
+  localityTier?: "LOCAL" | "NEARBY" | "NATIONWIDE" | null;
+  isAdjacent?: boolean;
+}
+
+type ScopeMode = "smart" | "local" | "nearby";
+
+interface ScopeCounts {
+  local: number;
+  nearby: number;
+  all: number;
 }
 
 function VendorsDirectoryContent() {
@@ -30,12 +41,18 @@ function VendorsDirectoryContent() {
 
   const [utility, setUtility] = useState(searchParams.get("utility") ?? "");
   const [province, setProvince] = useState(searchParams.get("province") ?? "");
+  const [scope, setScope] = useState<ScopeMode>(
+    searchParams.get("scope") === "local" || searchParams.get("scope") === "nearby"
+      ? (searchParams.get("scope") as ScopeMode)
+      : "smart"
+  );
   const [search, setSearch] = useState(searchParams.get("search") ?? "");
   const [page, setPage] = useState(Number(searchParams.get("page") ?? 1));
 
   const [items, setItems] = useState<VendorItem[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
+  const [scopeCounts, setScopeCounts] = useState<ScopeCounts | null>(null);
   const [loading, setLoading] = useState(true);
 
   const fetchVendors = useCallback(async () => {
@@ -43,7 +60,10 @@ function VendorsDirectoryContent() {
     try {
       const qs = new URLSearchParams();
       if (utility) qs.set("utility", utility);
-      if (province) qs.set("province", province);
+      if (province) {
+        qs.set("province", province);
+        qs.set("scope", scope);
+      }
       if (search.trim()) qs.set("search", search.trim());
       qs.set("page", String(page));
       qs.set("limit", "18");
@@ -54,11 +74,12 @@ function VendorsDirectoryContent() {
         setItems(data.items ?? []);
         setTotal(data.total ?? 0);
         setTotalPages(data.totalPages ?? 1);
+        setScopeCounts(data.scopeCounts ?? null);
       }
     } finally {
       setLoading(false);
     }
-  }, [utility, province, search, page]);
+  }, [utility, province, scope, search, page]);
 
   useEffect(() => {
     fetchVendors();
@@ -69,7 +90,10 @@ function VendorsDirectoryContent() {
     setPage(1);
     const qs = new URLSearchParams();
     if (utility) qs.set("utility", utility);
-    if (province) qs.set("province", province);
+    if (province) {
+      qs.set("province", province);
+      if (scope !== "smart") qs.set("scope", scope);
+    }
     if (search.trim()) qs.set("search", search.trim());
     router.replace(`/vendors${qs.toString() ? `?${qs.toString()}` : ""}`);
   }
@@ -127,6 +151,7 @@ function VendorsDirectoryContent() {
             value={province}
             onChange={(val) => {
               setProvince(val);
+              setScope("smart");
               setPage(1);
             }}
             options={THAI_PROVINCES.map((p) => ({ value: p, label: p }))}
@@ -142,6 +167,53 @@ function VendorsDirectoryContent() {
           ค้นหา
         </button>
       </form>
+
+      {province && scopeCounts && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E9E7E0] bg-white px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 font-semibold text-slate-500">
+              ขอบเขตพื้นที่ ({province}):
+            </span>
+            {(
+              [
+                {
+                  key: "smart",
+                  label: `เรียงตามความใกล้เคียง (${scopeCounts.all})`,
+                },
+                {
+                  key: "local",
+                  label: `ตั้งในจังหวัดนี้ (${scopeCounts.local})`,
+                },
+                {
+                  key: "nearby",
+                  label: `ในจังหวัด + ใกล้เคียง (${scopeCounts.nearby})`,
+                },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.key}
+                type="button"
+                onClick={() => {
+                  setScope(opt.key);
+                  setPage(1);
+                }}
+                className={`rounded-full px-3 py-1.5 font-semibold transition-colors ${
+                  scope === opt.key
+                    ? "bg-[#14171A] text-white"
+                    : "border border-[#E2DFD5] bg-[#FAF9F5] text-slate-700 hover:border-[#0D8A72]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          {scope === "smart" && (
+            <span className="text-[11px] text-slate-500">
+              เรียง: ในจังหวัด → จังหวัดใกล้เคียง → รับงานทั่วประเทศ
+            </span>
+          )}
+        </div>
+      )}
 
       {loading ? (
         <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
@@ -183,22 +255,46 @@ function VendorsDirectoryContent() {
                 <h2 className="mt-3 line-clamp-2 text-sm font-bold text-[#14171A]">
                   {v.nameTh}
                 </h2>
-                <p className="mt-1 text-xs text-slate-500">
-                  ที่ตั้ง: {v.province || "ไม่ระบุ"}
-                </p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="text-slate-600">
+                    สำนักงาน: <strong className="text-[#14171A]">{v.province || "ไม่ระบุ"}</strong>
+                  </span>
+                  {province && v.localityTier === "LOCAL" && (
+                    <span className="rounded-full bg-[#EAF8F2] px-2 py-0.5 text-[10px] font-semibold text-[#0D8A72]">
+                      สำนักงานในพื้นที่
+                    </span>
+                  )}
+                  {province && v.localityTier === "NEARBY" && (
+                    <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
+                      {v.isAdjacent ? "จังหวัดติดกัน" : "ภูมิภาคเดียวกัน"}
+                    </span>
+                  )}
+                  {province && v.localityTier === "NATIONWIDE" && (
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                      รับงานข้ามภาค
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#F2EFE8] pt-3 text-[11px] text-slate-500">
-                {v.utility === "MEA" ? (
-                  <span>
-                    ขนาด:{" "}
-                    {v.installSizes.length > 0
-                      ? v.installSizes.join(", ")
-                      : "ไม่ระบุ"}
-                  </span>
-                ) : (
-                  <span>ให้บริการ {v.provinces.length} จังหวัด</span>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {v.utility === "MEA" ? (
+                    <span>
+                      ขนาด:{" "}
+                      {v.installSizes.length > 0
+                        ? v.installSizes.join(", ")
+                        : "ไม่ระบุ"}
+                    </span>
+                  ) : (
+                    <span>รับงาน {v.provinces.length} จังหวัด</span>
+                  )}
+                  {province && (v.provinceSubmissionCount ?? 0) > 0 && (
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                      เคยติดใน{province} {v.provinceSubmissionCount} เคส
+                    </span>
+                  )}
+                </div>
                 <span className="rounded-full bg-[#FAF9F5] px-2 py-0.5 font-medium tabular-nums text-[#14171A]">
                   {v.submissionCount} รีวิว
                 </span>

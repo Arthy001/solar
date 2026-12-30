@@ -12,6 +12,7 @@ export interface ProvinceStat {
   submissionCount: number;
   meaSubmissions: number;
   peaSubmissions: number;
+  localVendorCount?: number;
   vendorCount: number;
 }
 
@@ -451,8 +452,14 @@ export function ThailandMap({ stats }: { stats: ProvinceStat[] }) {
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-400">ผู้รับเหมาที่ให้บริการในพื้นที่</span>
+                <span className="text-slate-400">บริษัทตั้งในจังหวัดนี้</span>
                 <span className="font-bold tabular-nums text-emerald-300">
+                  {activeStat?.localVendorCount ?? 0} บริษัท
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400">ผู้รับเหมาทั้งหมดที่รับงาน</span>
+                <span className="font-medium tabular-nums text-slate-200">
                   {activeStat?.vendorCount ?? 0} บริษัท
                 </span>
               </div>

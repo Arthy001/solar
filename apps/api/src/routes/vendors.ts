@@ -2,6 +2,7 @@ import { Elysia, t } from "elysia";
 import { Prisma, UtilityProvider, VendorSize } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { maskDisplayName, normalizeTaxId } from "../lib/mask";
+import { classifyVendorLocality, type LocalityTier } from "../lib/provinces";
 
 export const vendorRoutes = new Elysia({ prefix: "/api/vendors" })
   .get("/codes", async () => {
@@ -31,8 +32,11 @@ export const vendorRoutes = new Elysia({ prefix: "/api/vendors" })
         where.size = query.size as VendorSize;
       }
 
-      if (query.province?.trim()) {
-        const prov = query.province.trim();
+      const prov = query.province?.trim() || "";
+      const scope =
+        query.scope === "local" || query.scope === "nearby" ? query.scope : "smart";
+
+      if (prov) {
         where.OR = [
           { province: prov },
           { provinces: { has: prov } },
@@ -58,6 +62,127 @@ export const vendorRoutes = new Elysia({ prefix: "/api/vendors" })
         }
       }
 
+      const vendorSelect = {
+        id: true,
+        vendorCode: true,
+        rawCode: true,
+        utility: true,
+        nameTh: true,
+        taxId: true,
+        size: true,
+        province: true,
+        provinces: true,
+        phone: true,
+        installSizes: true,
+        selectionCount: true,
+        _count: {
+          select: {
+            submissions: {
+              where: { isPublished: true },
+            },
+          },
+        },
+      } as const;
+
+      if (prov) {
+        const [allMatching, provSubs] = await Promise.all([
+          prisma.vendor.findMany({
+            where,
+            select: vendorSelect,
+          }),
+          prisma.submission.groupBy({
+            by: ["vendorId"],
+            where: {
+              isPublished: true,
+              province: prov,
+              vendorId: { not: null },
+            },
+            _count: { _all: true },
+          }),
+        ]);
+
+        const provSubMap = new Map(
+          provSubs
+            .filter((r): r is typeof r & { vendorId: string } => Boolean(r.vendorId))
+            .map((r) => [r.vendorId, r._count._all])
+        );
+
+        let localCount = 0;
+        let nearbyCount = 0;
+
+        const enriched = allMatching.map((v) => {
+          const loc = classifyVendorLocality(v.province, prov);
+          if (loc.tier === "LOCAL") localCount += 1;
+          if (loc.tier === "LOCAL" || loc.tier === "NEARBY") nearbyCount += 1;
+          return {
+            ...v,
+            submissionCount: v._count.submissions,
+            provinceSubmissionCount: provSubMap.get(v.id) ?? 0,
+            localityTier: loc.tier as LocalityTier,
+            isAdjacent: loc.isAdjacent,
+            _subRank: loc.subRank,
+            _count: undefined,
+          };
+        });
+
+        const filtered =
+          scope === "local"
+            ? enriched.filter((v) => v.localityTier === "LOCAL")
+            : scope === "nearby"
+              ? enriched.filter(
+                  (v) => v.localityTier === "LOCAL" || v.localityTier === "NEARBY"
+                )
+              : enriched;
+
+        filtered.sort((a, b) => {
+          if (a._subRank !== b._subRank) return a._subRank - b._subRank;
+          if (b.provinceSubmissionCount !== a.provinceSubmissionCount) {
+            return b.provinceSubmissionCount - a.provinceSubmissionCount;
+          }
+          if (b.submissionCount !== a.submissionCount) {
+            return b.submissionCount - a.submissionCount;
+          }
+          const selA = a.selectionCount ?? -1;
+          const selB = b.selectionCount ?? -1;
+          if (selB !== selA) return selB - selA;
+          return a.rawCode.localeCompare(b.rawCode);
+        });
+
+        const total = filtered.length;
+        const paged = filtered.slice(skip, skip + limit).map((v) => ({
+          id: v.id,
+          vendorCode: v.vendorCode,
+          rawCode: v.rawCode,
+          utility: v.utility,
+          nameTh: v.nameTh,
+          taxId: v.taxId,
+          size: v.size,
+          province: v.province,
+          provinces: v.provinces,
+          phone: v.phone,
+          installSizes: v.installSizes,
+          selectionCount: v.selectionCount,
+          submissionCount: v.submissionCount,
+          provinceSubmissionCount: v.provinceSubmissionCount,
+          localityTier: v.localityTier,
+          isAdjacent: v.isAdjacent,
+        }));
+
+        return {
+          items: paged,
+          total,
+          page,
+          limit,
+          totalPages: Math.max(1, Math.ceil(total / limit)),
+          scope,
+          scopeCounts: {
+            local: localCount,
+            nearby: nearbyCount,
+            all: enriched.length,
+          },
+        };
+      }
+
       const [items, total] = await Promise.all([
         prisma.vendor.findMany({
           where,
@@ -67,27 +192,7 @@ export const vendorRoutes = new Elysia({ prefix: "/api/vendors" })
             { selectionCount: { sort: "desc", nulls: "last" } },
             { rawCode: "asc" },
           ],
-          select: {
-            id: true,
-            vendorCode: true,
-            rawCode: true,
-            utility: true,
-            nameTh: true,
-            taxId: true,
-            size: true,
-            province: true,
-            provinces: true,
-            phone: true,
-            installSizes: true,
-            selectionCount: true,
-            _count: {
-              select: {
-                submissions: {
-                  where: { isPublished: true },
-                },
-              },
-            },
-          },
+          select: vendorSelect,
         }),
         prisma.vendor.count({ where }),
       ]);
@@ -96,18 +201,24 @@ export const vendorRoutes = new Elysia({ prefix: "/api/vendors" })
         items: items.map((v) => ({
           ...v,
           submissionCount: v._count.submissions,
+          provinceSubmissionCount: 0,
+          localityTier: null as LocalityTier | null,
+          isAdjacent: false,
           _count: undefined,
         })),
         total,
         page,
         limit,
         totalPages: Math.max(1, Math.ceil(total / limit)),
+        scope: "smart",
+        scopeCounts: null,
       };
     },
     {
       query: t.Object({
         utility: t.Optional(t.String()),
         province: t.Optional(t.String()),
+        scope: t.Optional(t.String()),
         size: t.Optional(t.String()),
         search: t.Optional(t.String()),
         page: t.Optional(t.String()),

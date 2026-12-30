@@ -243,6 +243,7 @@ export const statsRoutes = new Elysia({ prefix: "/api/stats" })
           submissionCount: number;
           meaSubmissions: number;
           peaSubmissions: number;
+          localVendorCount: number;
           vendorCount: number;
         }
       >();
@@ -256,6 +257,7 @@ export const statsRoutes = new Elysia({ prefix: "/api/stats" })
             submissionCount: 0,
             meaSubmissions: 0,
             peaSubmissions: 0,
+            localVendorCount: 0,
             vendorCount: 0,
           };
           map.set(key, entry);
@@ -273,7 +275,13 @@ export const statsRoutes = new Elysia({ prefix: "/api/stats" })
 
       for (const v of vendors) {
         const provSet = new Set<string>();
-        if (v.province) provSet.add(v.province.trim());
+        if (v.province) {
+          const hq = v.province.trim();
+          if (hq) {
+            ensure(hq).localVendorCount += 1;
+            provSet.add(hq);
+          }
+        }
         for (const p of v.provinces) {
           if (p) provSet.add(p.trim());
         }
